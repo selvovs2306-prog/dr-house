@@ -113,7 +113,7 @@ def diagnose(case, kb, hypotheses=None, weights=DEFAULT_WEIGHTS):
         for name in known
     ]
     ranked = rank(apply_exposure_gate(scored, weights))
-    probs = softmax([h["raw"] for h in ranked])
+    probs = softmax([h["raw"] for h in ranked], weights.temperature)
 
     anchor_block = anchor_verdict(anchor, ranked, case)
     line = anchor_line(anchor_block, ranked, case)

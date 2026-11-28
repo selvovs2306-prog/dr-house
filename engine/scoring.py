@@ -25,6 +25,9 @@ class Weights:
     # Нормальный результат главного теста болезни (normal_bp, нормальный hba1c) её почти
     # исключает. / A normal result of a disease's defining test nearly rules it out.
     rule_out: float = 3.0
+    # Температура softmax: >1 — проценты мягче (порядок гипотез не меняется).
+    # Softmax temperature: >1 makes percentages softer (the ranking does not change).
+    temperature: float = 2.0
     prior: dict = field(default_factory=lambda: {"common": 0.5, "uncommon": 0.25, "rare": 0.0})
     # Насколько гипотеза без найденной причины ниже лучшей «обычной».
     # How far below the best regular hypothesis a cause-less one is capped.
@@ -221,18 +224,25 @@ def apply_exposure_gate(scored, weights=DEFAULT_WEIGHTS):
     """Гипотеза без найденной причины не может обогнать лучшую обычную гипотезу.
     A hypothesis without a found cause cannot outrank the best regular one.
 
-    Если все гипотезы без причины — ничего не меняем.
-    If every hypothesis lacks a cause, nothing changes.
+    Все такие гипотезы сдвигаются вниз на ОДНУ величину, поэтому порядок и разрывы между
+    ними сохраняются (раньше они слипались в одну точку). Если все гипотезы без
+    причины — ничего не меняем.
+    All such hypotheses shift down by the SAME amount, so their order and gaps are kept
+    (they used to collapse into one point). If every hypothesis lacks a cause, nothing changes.
     """
     regular = [h for h in scored if not h["gated"]]
-    if not regular:
+    gated = [h for h in scored if h["gated"]]
+    if not regular or not gated:
         return scored
     best = max(regular, key=lambda h: (h["raw"], h["disease"]))
     cap = best["raw"] - weights.gate_margin
+    offset = max(h["raw"] for h in gated) - cap
+    if offset <= 0:
+        return scored
     out = []
     for h in scored:
-        if h["gated"] and h["raw"] > cap:
-            h = dict(h, raw=cap, evidence_chain=h["evidence_chain"] + [
+        if h["gated"]:
+            h = dict(h, raw=h["raw"] - offset, evidence_chain=h["evidence_chain"] + [
                 f"No cause (exposure) found for {h['disease']} → capped below "
                 f"{best['disease']} until confirmed; request medication records "
                 f"(source: pharmacy)"
@@ -241,12 +251,14 @@ def apply_exposure_gate(scored, weights=DEFAULT_WEIGHTS):
     return out
 
 
-def softmax(values):
-    """Нормализация в 0..1 с суммой 1. / Normalize to 0..1 summing to 1."""
+def softmax(values, temperature=1.0):
+    """Нормализация в 0..1 с суммой 1; temperature > 1 делает распределение мягче.
+    Normalize to 0..1 summing to 1; temperature > 1 makes the distribution softer.
+    """
     if not values:
         return []
     top = max(values)
-    exps = [math.exp(v - top) for v in values]
+    exps = [math.exp((v - top) / temperature) for v in values]
     total = sum(exps)
     return [e / total for e in exps]
 

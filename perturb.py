@@ -12,6 +12,7 @@ import random
 from datetime import timedelta
 
 from engine.findings import abnormal_findings, observed_codes, onset_date
+from engine.temporal import cause_windows
 
 NOISE_RELIABILITY = 0.6
 RELIABILITY_RANGE = (0.6, 1.0)
@@ -79,12 +80,52 @@ def decoy_medication(case, kb_drugs):
             "start": start.isoformat(), "source": "pharmacy", "reliability": 0.95}
 
 
+def drop_two(case, rng):
+    """Сильно неполные данные: убрать две случайные находки-отклонения.
+    Badly incomplete data: drop two random abnormal findings.
+
+    None, если отклонений меньше трёх. / None if there are fewer than three abnormalities.
+    """
+    ids = [f["id"] for f in abnormal_findings(case["findings"])]
+    if len(ids) < 3:
+        return None, None
+    gone = sorted(rng.sample(ids, 2))
+    out = copy.deepcopy(case)
+    out["findings"] = [f for f in out["findings"] if f["id"] not in gone]
+    return out, gone
+
+
+def false_lead(case, kb, ground_truth):
+    """Ложный след: лекарство из справочника ВНУТРИ своего окна, но вызывающее другую болезнь.
+    False lead: a KB medication INSIDE its window that causes a different disease.
+
+    Самая жёсткая проверка: движок получает настоящий бонус экспозиции не той болезни.
+    The hardest check: the engine gets a real exposure bonus for the wrong disease.
+    Возвращает (case, имя лекарства) или (None, None). / Returns (case, drug) or (None, None).
+    """
+    onset = onset_date(case)
+    taken = {r["name"] for r in case.get("medications", []) + case.get("exposures", [])}
+    for name in sorted(kb["drugs"]):
+        windows = cause_windows(kb["drugs"][name])
+        if name in taken or any(d == ground_truth for d, _, _ in windows):
+            continue
+        disease, lo, hi = windows[0]
+        days = max(lo, 1)
+        if hi is not None and days > hi:
+            continue
+        med = {"id": "lead1", "type": "medication", "name": name,
+               "start": (onset - timedelta(days=days)).isoformat(),
+               "source": "pharmacy", "reliability": 0.95}
+        return add_medication(case, med), name
+    return None, None
+
+
 def generate_variants(case, kb, ground_truth):
     """Все испорченные варианты одного (уже раскрытого) кейса.
     All corrupted variants of one (already revealed) case.
 
     Возвращает список (kind, name, case). / Returns a list of (kind, name, case).
-    kind: drop | distractor | noisy | decoy.
+    kind: drop | distractor | noisy | decoy | drop2 | false_lead.
     """
     variants = []
     for f in abnormal_findings(case["findings"]):
@@ -102,4 +143,12 @@ def generate_variants(case, kb, ground_truth):
     med = decoy_medication(case, kb["drugs"])
     if med:
         variants.append(("decoy", f"decoy_{med['name']}", add_medication(case, med)))
+
+    two, gone = drop_two(case, random.Random(f"{case['id']}:drop2"))
+    if two is not None:
+        variants.append(("drop2", "drop_" + "_".join(gone), two))
+
+    lead, name = false_lead(case, kb, ground_truth)
+    if lead is not None:
+        variants.append(("false_lead", f"lead_{name}", lead))
     return variants

@@ -15,7 +15,7 @@
   "hypotheses": [
     {
       "disease": "viral_infection",
-      "score": 0.363,
+      "score": 0.259,
       "explains": [
         "f1",
         "f3"
@@ -38,7 +38,7 @@
     },
     {
       "disease": "anticholinergic_toxicity",
-      "score": 0.22,
+      "score": 0.202,
       "explains": [
         "f1",
         "f2",
@@ -58,7 +58,7 @@
     },
     {
       "disease": "type_2_diabetes_mellitus",
-      "score": 0.19,
+      "score": 0.187,
       "explains": [
         "f2"
       ],
@@ -79,7 +79,7 @@
     },
     {
       "disease": "arrhythmia",
-      "score": 0.094,
+      "score": 0.132,
       "explains": [
         "f1"
       ],
@@ -101,7 +101,7 @@
     },
     {
       "disease": "chronic_kidney_disease",
-      "score": 0.066,
+      "score": 0.111,
       "explains": [],
       "contradicts": [],
       "unexplained": [
@@ -120,7 +120,7 @@
     },
     {
       "disease": "hypertension",
-      "score": 0.046,
+      "score": 0.092,
       "explains": [
         "f2",
         "f5"
@@ -144,7 +144,7 @@
     },
     {
       "disease": "chronic_obstructive_pulmonary_disease",
-      "score": 0.015,
+      "score": 0.011,
       "explains": [],
       "contradicts": [],
       "unexplained": [
@@ -159,12 +159,13 @@
       "evidence_chain": [
         "chronic_obstructive_pulmonary_disease does not explain: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
         "chronic_obstructive_pulmonary_disease requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered",
-        "Prior frequency of chronic_obstructive_pulmonary_disease: common → small bonus"
+        "Prior frequency of chronic_obstructive_pulmonary_disease: common → small bonus",
+        "No cause (exposure) found for chronic_obstructive_pulmonary_disease → capped below viral_infection until confirmed; request medication records (source: pharmacy)"
       ]
     },
     {
       "disease": "ace_inhibitor_cough",
-      "score": 0.006,
+      "score": 0.007,
       "explains": [],
       "contradicts": [
         "f3"
@@ -180,7 +181,8 @@
       "evidence_chain": [
         "ace_inhibitor_cough does not explain: tachycardia, blurred_vision, dry_flushed_skin, confusion",
         "Against ace_inhibitor_cough: fever 37.9C",
-        "ace_inhibitor_cough requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered"
+        "ace_inhibitor_cough requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered",
+        "No cause (exposure) found for ace_inhibitor_cough → capped below viral_infection until confirmed; request medication records (source: pharmacy)"
       ]
     }
   ],

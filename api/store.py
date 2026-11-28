@@ -10,13 +10,14 @@ Demo state (what is already revealed) lives in process memory.
 Места для LLM (роль C) помечены «LLM HOOK». / LLM spots (role C) are marked "LLM HOOK".
 """
 
-import re
+import json
 from pathlib import Path
 
 from engine import (ValidationError, diagnose as engine_diagnose, known_codes, known_diseases,
                     known_exposures, load_case, load_kb, prepare_case, public_case,
                     reveal_hidden, unknown_codes, unknown_exposures)
 
+from . import llm, textparse
 from .labels import all_labels, label
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,7 +33,7 @@ class NotFound(LookupError):
 
 
 __all__ = ["NotFound", "ValidationError", "list_cases", "get_case", "board", "add_finding",
-           "reset", "diagnose_custom", "parse_text", "vocabulary", "explain"]
+           "reset", "diagnose_custom", "parse_text", "vocabulary", "explain", "explain_text"]
 
 
 # --- состояние демо / demo state -------------------------------------------
@@ -120,9 +121,56 @@ def _decorate(result):
     return result
 
 
+def _findings_text(case):
+    """Находки пациента простым текстом для LLM. / The case's findings as plain text for the LLM."""
+    parts = []
+    patient = case.get("patient") or {}
+    if patient:
+        parts.append(f"Patient: {patient.get('age', '?')} years, sex {patient.get('sex', '?')}.")
+    for f in case.get("findings", []):
+        name = label(f["code"])
+        if f.get("present") is False:
+            name = f"no {name.lower()}"
+        elif f.get("normal"):
+            name += " (normal)"
+        elif "value" in f:
+            name += f" {f['value']}{f.get('unit', '')}"
+        parts.append(f"- {name}")
+    for m in case.get("medications", []) + case.get("exposures", []):
+        parts.append(f"- takes {label(m['name'])} since {m['start']}")
+    return "\n".join(parts)
+
+
+_SUGGEST_CACHE = {}
+
+
+def llm_suggestions(case):
+    """Болезни вне справочника от LLM (с кэшем по находкам); без LLM или при ошибке — [].
+    Out-of-KB diseases from the LLM (cached per findings); [] without the LLM or on failure.
+    """
+    if not llm.is_enabled():
+        return []
+    text = _findings_text(case)
+    if text not in _SUGGEST_CACHE:
+        kb_labels = {d: label(d) for d in known_diseases(KB)}
+        try:
+            _SUGGEST_CACHE[text] = llm.llm_suggest_diseases(text, kb_labels)
+        except llm.LLMError:
+            return []
+    model = llm.settings()["model"]
+    return [{"disease": s["disease"], "label": s["label"], "source": "llm",
+             "reason": f"suggested by LLM ({model}): {s['why'] or 'possible cause'}; "
+                       "not in the knowledge base, not scored"}
+            for s in _SUGGEST_CACHE[text]]
+
+
 def _board(case, revealed=(), base_case=None, hypotheses=None):
     """Всё для одного экрана доски. / Everything for one board screen."""
     result = _decorate(engine_diagnose(case, KB, hypotheses=hypotheses))
+    # LLM расширяет кругозор: болезни вне справочника — в unscored, без баллов.
+    # The LLM widens the view: out-of-KB diseases go to unscored, without scores.
+    already = {u["disease"] for u in result["unscored"]}
+    result["unscored"] += [s for s in llm_suggestions(case) if s["disease"] not in already]
     previous = {}
     if base_case is not None and revealed:
         before = engine_diagnose(base_case, KB, hypotheses=hypotheses)
@@ -133,7 +181,7 @@ def _board(case, revealed=(), base_case=None, hypotheses=None):
         "previous_scores": previous,  # баллы до раскрытия данных / scores before reveal
         "warnings": {"unknown_codes": unknown_codes(case, KB),
                      "unknown_exposures": unknown_exposures(case, KB)},
-        "explanation_text": explain(result),  # LLM HOOK
+        "explanation_text": explain_text(result),  # LLM, при ошибке шаблон / LLM or template
     }
 
 
@@ -183,37 +231,72 @@ def vocabulary(lang="en"):
             "exposures": known_exposures(KB), "labels": all_labels(lang)}
 
 
-# --- /parse-text: пока по ключевым словам / keyword version for now --------
-# LLM HOOK: C заменяет parse_text на LLM с тем же форматом ответа и кодами из vocabulary().
-# LLM HOOK: C swaps parse_text for an LLM with the same output and codes from vocabulary().
-STEMS = {
-    "tachycardia": ["сердцебиен", "серцебитт", "пульс", "racing heart", "tachycard", "tep"],
-    "blurred_vision": ["затуман", "размыт", "нечітк", "нечетк", "blurred", "rozmazan"],
-    "fever": ["температур", "лихоман", "жар", "fever", "horúčk"],
-    "dry_flushed_skin": ["сухая кожа", "сухая, красн", "суха шкіра", "сухість шкіри", "dry skin",
-                         "красная кожа", "покрасн", "flushed", "suchá koža"],
-    "confusion": ["спутан", "сплутан", "confus", "zmäten"],
-    "dry_cough": ["сухой кашель", "сухий кашель", "dry cough", "suchý kašeľ"],
-}
+# --- /parse-text: два уровня — LLM, при ошибке ключевые слова ----------------
+# /parse-text: two levels — the LLM, falling back to keywords on any failure.
+
+def _test_codes():
+    """Коды анализов и измерений (confirm болезней). / Test and measurement codes (confirm)."""
+    return {c for d in KB["diseases"].values() for c in d.get("confirm", [])}
 
 
 def parse_text(text):
-    """Текст врача → находки (только известные коды) + нераспознанные фрагменты.
-    Doctor's text → findings (known codes only) + unrecognised fragments.
+    """Текст врача → находки (только коды справочника) + нераспознанные фрагменты.
+    Doctor's text → findings (KB codes only) + unrecognised fragments.
+
+    Уровень 1 — LLM (если настроена); уровень 2 — ключевые слова (всегда работает).
+    Level 1 is the LLM (if configured); level 2 is keywords (always works).
+    В ответе: parser ("llm" | "keywords") и preview_note для интерфейса.
+    The reply carries parser ("llm" | "keywords") and preview_note for the UI.
     """
-    known = set(known_codes(KB))
-    findings, unknown, seen = [], [], set()
-    for frag in re.split(r"[,;.\n]|\sи\s|\sта\s|\sand\s|\sa\s", text):
-        frag = frag.strip()
-        if not frag:
-            continue
-        low = frag.lower()
-        code = next((c for c, stems in STEMS.items()
-                     if c in known and any(s in low for s in stems)), None)
-        if code is None:
-            unknown.append(frag)
-        elif code not in seen:
-            seen.add(code)
-            findings.append({"id": f"f{len(findings) + 1}", "type": "symptom", "code": code,
-                             "label": label(code), "source": "patient", "reliability": 0.7})
-    return {"findings": findings, "unknown": unknown}
+    codes, labels = known_codes(KB), all_labels("en")
+    keywords = textparse.parse_note(text, codes, labels, _test_codes())
+    reason = "LLM not configured"
+    if llm.is_enabled():
+        try:
+            parsed = llm.llm_parse_note(text, codes, labels, known_diseases(KB))
+            added = merge_findings(parsed, keywords)
+            note = f"Parsed by LLM ({llm.settings()['model']}); codes checked against the KB"
+            if added:
+                note += f"; keyword parser added: {', '.join(added)}"
+            parsed.update(parser="llm", preview_note=note + ".")
+            return parsed
+        except llm.LLMError as exc:
+            reason = str(exc)
+    parsed = keywords
+    parsed.update(parser="keywords",
+                  preview_note=f"Parsed offline with the keyword parser ({reason}).")
+    return parsed
+
+
+def merge_findings(primary, extra):
+    """Добавить в ответ LLM находки ключевых слов с кодами, которых у LLM нет.
+    Add keyword findings whose codes the LLM missed. Returns the added codes.
+    """
+    have = {f["code"] for f in primary["findings"]}
+    added = []
+    for f in extra["findings"]:
+        if f["code"] not in have:
+            primary["findings"].append(dict(f, id=f"f{len(primary['findings']) + 1}"))
+            have.add(f["code"])
+            added.append(f["code"])
+    for key, value in extra.get("patient", {}).items():
+        primary.setdefault("patient", {}).setdefault(key, value)
+    return added
+
+
+_EXPLAIN_CACHE = {}
+
+
+def explain_text(result):
+    """Пересказ: LLM (с кэшем по результату), при ошибке — шаблон explain().
+    Summary: the LLM (cached per result), falling back to the explain() template.
+    """
+    if not llm.is_enabled():
+        return explain(result)
+    key = json.dumps(result, sort_keys=True, ensure_ascii=False)
+    if key not in _EXPLAIN_CACHE:
+        try:
+            _EXPLAIN_CACHE[key] = llm.llm_explain(result, all_labels("en"))
+        except llm.LLMError:
+            return explain(result)
+    return _EXPLAIN_CACHE[key]

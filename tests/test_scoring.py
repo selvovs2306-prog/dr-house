@@ -168,3 +168,19 @@ def test_normal_rule_out_result_is_strong():
     normal = _f("a", "normal_bp_repeated", 1.0, ftype="sign")
     h = score_hypothesis("h", entry, {"findings": [normal], "treatments": []}, [], ONSET, {})
     assert h["raw"] == pytest.approx(-Weights().rule_out)
+
+
+def test_exposure_gate_keeps_order_between_gated():
+    scored = [{"disease": "a", "raw": 5.0, "gated": True, "evidence_chain": []},
+              {"disease": "b", "raw": 3.0, "gated": True, "evidence_chain": []},
+              {"disease": "c", "raw": 1.0, "gated": False, "evidence_chain": []}]
+    out = {h["disease"]: h["raw"] for h in apply_exposure_gate(scored, Weights(gate_margin=0.5))}
+    assert out["a"] == pytest.approx(0.5) and out["b"] == pytest.approx(-1.5)
+    assert out["c"] == 1.0
+
+
+def test_softmax_temperature_softens_but_keeps_order():
+    hard = softmax([3.0, 1.0, 0.0], 1.0)
+    soft = softmax([3.0, 1.0, 0.0], 2.0)
+    assert soft[0] < hard[0] and soft[2] > hard[2]
+    assert soft == sorted(soft, reverse=True) and sum(soft) == pytest.approx(1.0)

@@ -15,7 +15,7 @@
   "hypotheses": [
     {
       "disease": "viral_infection",
-      "score": 0.536,
+      "score": 0.437,
       "explains": [
         "f1",
         "f3"
@@ -38,7 +38,7 @@
     },
     {
       "disease": "anticholinergic_toxicity",
-      "score": 0.325,
+      "score": 0.34,
       "explains": [
         "f1",
         "f2",
@@ -58,7 +58,7 @@
     },
     {
       "disease": "arrhythmia",
-      "score": 0.139,
+      "score": 0.223,
       "explains": [
         "f1"
       ],

@@ -15,7 +15,7 @@
   "hypotheses": [
     {
       "disease": "anticholinergic_toxicity",
-      "score": 0.989,
+      "score": 0.809,
       "explains": [
         "f1",
         "f2",
@@ -38,7 +38,7 @@
     },
     {
       "disease": "viral_infection",
-      "score": 0.006,
+      "score": 0.062,
       "explains": [
         "f1",
         "f3"
@@ -60,7 +60,7 @@
     },
     {
       "disease": "type_2_diabetes_mellitus",
-      "score": 0.002,
+      "score": 0.034,
       "explains": [
         "f2"
       ],
@@ -81,7 +81,7 @@
     },
     {
       "disease": "arrhythmia",
-      "score": 0.001,
+      "score": 0.031,
       "explains": [
         "f1"
       ],
@@ -103,7 +103,7 @@
     },
     {
       "disease": "chronic_kidney_disease",
-      "score": 0.001,
+      "score": 0.026,
       "explains": [],
       "contradicts": [],
       "unexplained": [
@@ -122,7 +122,7 @@
     },
     {
       "disease": "hypertension",
-      "score": 0.0,
+      "score": 0.017,
       "explains": [
         "f2",
         "f5"
@@ -146,7 +146,7 @@
     },
     {
       "disease": "chronic_obstructive_pulmonary_disease",
-      "score": 0.0,
+      "score": 0.012,
       "explains": [],
       "contradicts": [],
       "unexplained": [
@@ -166,7 +166,7 @@
     },
     {
       "disease": "ace_inhibitor_cough",
-      "score": 0.0,
+      "score": 0.008,
       "explains": [],
       "contradicts": [
         "f3"

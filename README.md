@@ -15,8 +15,9 @@ engine/      deterministic reasoning: scores hypotheses, finds exposures in time
              suggests the next test — no LLM, same input → same output (role B)
         │
         ▼
-api/         FastAPI server + demo state; LLM hooks for text parsing and
-             explanations (role C)
+api/         FastAPI server + demo state; doctor's note → codes in two levels
+             (LLM, then offline keywords) and LLM summaries checked against the
+             engine's ranking (role C)
         │
         ▼
 ui/          Streamlit hypothesis board (role D)
@@ -30,6 +31,10 @@ python -m venv .venv
 pip install -r requirements.txt -r api/requirements.txt -r ui/requirements.txt
 ```
 
+Optional LLM for the doctor's note (any OpenAI-compatible API, e.g. the hackathon's
+PERUN models): copy `.env.example` to `.env` and fill in the URL, model and key.
+Without it the app uses the offline keyword parser — everything still works.
+
 Demo UI (calls the engine directly):
 
 ```sh
@@ -42,12 +47,17 @@ API server (optional, http://127.0.0.1:8000/docs):
 uvicorn api.main:app --reload
 ```
 
-Tests and accuracy report:
+Tests, accuracy report and weight sensitivity:
 
 ```sh
 python -m pytest
-python evaluate.py
+python evaluate.py --markdown docs/RESULTS.md
+python sensitivity.py --markdown docs/SENSITIVITY.md
 ```
+
+Latest results: [`docs/RESULTS.md`](docs/RESULTS.md) (accuracy, robustness to noisy /
+incomplete / false data, anchoring bias) and [`docs/SENSITIVITY.md`](docs/SENSITIVITY.md)
+(how much the results depend on each weight).
 
 Engine on one case from the command line:
 

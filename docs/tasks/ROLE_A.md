@@ -1,5 +1,7 @@
 # Роль A — данные: пациенты и справочник
 
+> **Актуальный список дел и разбор ошибок — в [ROLE_A_NEXT.md](ROLE_A_NEXT.md).**
+
 **Зона ответственности:** `cases/*.json`, `kb/diseases.json`, `kb/drugs.json`,
 `kb/exposures.json`, `kb/labels.json` (английские названия), `kb/SOURCES.md`.
 Формат всех полей: [`docs/ROLE_A_GUIDE.md`](../ROLE_A_GUIDE.md).

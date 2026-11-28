@@ -376,6 +376,10 @@ if input_mode == "Doctor's note":
     chips = ""
     for item in findings_from_note:
         name = L(item["code"])
+        if item.get("present") is False:
+            name = f"No {name[:1].lower()}{name[1:]}"  # признака нет / sign is absent
+        elif item.get("normal"):
+            name += " (normal)"
         if "value" in item:
             name += f" · {item['value']} {item.get('unit', '')}".rstrip()
         source = source_text(item.get("source"))
@@ -670,8 +674,20 @@ with st.container(key=board_key):
                 for idx, hypo in enumerate(rest, start=TOP_N + 1):
                     hypo_card(idx, hypo)
 
-        if result.get("unscored"):
-            names = ", ".join(L(u["disease"]) for u in result["unscored"])
+        unscored = result.get("unscored", [])
+        from_llm = [u for u in unscored if u.get("source") == "llm"]
+        other = [u for u in unscored if u.get("source") != "llm"]
+        if from_llm:
+            # Болезни вне справочника от LLM: без баллов, только для кругозора врача.
+            # Out-of-KB diseases from the LLM: no scores, only to widen the doctor's view.
+            items = "".join(
+                f"<li><b>{escape(u.get('label') or L(u['disease']))}</b> — "
+                f"{escape(u['reason'].split(': ', 1)[-1].split(';')[0])}</li>" for u in from_llm)
+            st.markdown("<div class='unscored'>LLM also suggests (not in the knowledge base, "
+                        f"not scored by the engine):<ul>{items}</ul></div>",
+                        unsafe_allow_html=True)
+        if other:
+            names = ", ".join(L(u["disease"]) for u in other)
             st.markdown(f"<div class='unscored'>Suggested, but not in the knowledge base: {escape(names)}</div>",
                         unsafe_allow_html=True)
 

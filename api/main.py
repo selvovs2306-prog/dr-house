@@ -18,7 +18,11 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 
 class DiagnoseIn(BaseModel):
-    case_id: str
+    # Как у C: либо case_id (демо), либо пациент целиком (+ гипотезы).
+    # As in role C's API: either case_id (demo) or a whole case (+ hypotheses).
+    case_id: str | None = None
+    case: dict | None = None
+    hypotheses: list[str] | None = None
 
 
 class AddFindingIn(BaseModel):
@@ -72,7 +76,11 @@ def board(case_id: str):
 
 @app.post("/diagnose")
 def diagnose(body: DiagnoseIn):
-    return _guard(store.board, body.case_id)
+    if body.case is not None:
+        return _guard(store.diagnose_custom, body.case, body.hypotheses)
+    if body.case_id:
+        return _guard(store.board, body.case_id)
+    raise HTTPException(400, "either case_id or case must be provided")
 
 
 @app.post("/cases/{case_id}/add-finding")

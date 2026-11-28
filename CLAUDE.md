@@ -69,11 +69,15 @@ engine/
   next_test.py    # что проверить дальше
   diagnose.py     # diagnose(case, kb, hypotheses=None) -> dict (контракт ниже)
   vocab.py        # known_codes / known_diseases / unknown_codes — списки для LLM у C
+  causal.py       # первопричина: болезнь → болезнь (can_be_caused_by)
 tests/            # unit-тесты на tests/fixtures/kb/, демо-тесты на настоящем kb/
 evaluate.py       # прогон всех кейсов, топ-1 / топ-3 точность
 perturb.py        # «испорченные» копии кейсов для evaluate.py
+sensitivity.py    # устойчивость к весам (только cases/) → docs/SENSITIVITY.md
 kb/labels.json      # названия кодов en / sk для интерфейса (движок не читает)
 api/                # роль C: сервер FastAPI поверх движка (store.py — логика, main.py — адреса)
+  llm.py            # LLM (OpenAI-совместимый API, настройки в .env): текст → коды, пересказ
+  textparse.py      # запасной разбор текста без LLM: словарь из kb + синонимы + отрицания
 ui/                 # роль D: интерфейс Streamlit (backend.py — store напрямую или HTTP)
 docs/
   ROLE_A_GUIDE.md   # что и в каком формате пишет A
@@ -235,6 +239,7 @@ the root cause».
   - строка про якорь добавляется в `evidence_chain` лидера.
 - `unscored` — гипотезы, которых нет в справочнике (от C или якорь):
   `[{"disease": "...", "reason": "not in KB: ..."}]`. Их нечем оценить, но они не теряются.
+  Сервер (не движок) добавляет сюда предложения LLM: `"source": "llm"`, `label`, `reason`.
 - `next_best_test` — `null` или `{kind, code, separates, reason}`:
   - `kind: "records"`, `code: "medication_records"` — в топ-3 есть гипотеза с
     `missing_exposure`, которая объясняет находки не хуже лидера → «запросить данные
@@ -267,7 +272,9 @@ the root cause».
    ```
    Стартовые веса: α=0.5, β=1.0, γ=1.5, δ=1.0, ε=1.5, prior common=+0.5, rare=0.
    Дополнительно: ζ=0.5 — отсутствующий признак (`present: false`); rule_out=3.0 —
-   нормальный результат исключающего теста (`normal_bp_repeated`, нормальный `hba1c`).
+   нормальный результат исключающего теста (`normal_bp_repeated`, нормальный `hba1c`);
+   температура softmax T=2.0 (только мягче проценты, порядок не меняется).
+   Устойчивость к весам: `python sensitivity.py` (каждый вес ×0.5…×2).
    Нормализовать в 0..1 (например, softmax по гипотезам).
    Перед нормализацией: гипотеза с `requires_exposure` без найденной экспозиции
    ограничивается баллом «лучшая обычная гипотеза − 0.5» (`apply_exposure_gate`).
