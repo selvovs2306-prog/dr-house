@@ -7,6 +7,9 @@
 #     python -m streamlit run ui/app.py
 # --------------------------------------------------------------
 from html import escape
+import re
+from datetime import date
+from hashlib import sha256
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -191,6 +194,49 @@ st.markdown(
     .unscored{color:#6b808a;font-size:12px;line-height:1.6;margin:6px 0 10px;}
     .explanation{font-size:14px;color:#2f4a57;background:#f7fafb;}
     .reason{font-size:12px;color:#5f7782;}
+    /* Demo storytelling: rank movement and newly linked evidence. */
+    .hypo{padding:21px 22px;}
+    .hypo.rank-1{background:linear-gradient(135deg,#ffffff 50%,#f1faf6);box-shadow:0 5px 18px #167c5a0a;}
+    .hypo-heading{margin-bottom:14px;}
+    .hypo-heading b{display:block;font-size:17px;line-height:1.45;}
+    .hypo-name{flex:1;min-width:0;}
+    .hypo-kicker{font-size:10px;font-weight:700;letter-spacing:1.2px;color:#0a7865;text-transform:uppercase;margin-bottom:7px;}
+    .hypo-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px;}
+    .hypo-badges:empty{display:none;}
+    .hypo-badges .badge{margin:0;}
+    .rank-change{display:inline-flex;align-items:center;gap:5px;border-radius:5px;padding:4px 7px;font-size:11px;line-height:1.4;font-weight:650;border:1px solid #dce6e9;}
+    .rank-change.up{background:#e4f4eb;border-color:#c8e5d4;color:#246746;}
+    .rank-change.down{background:#fff2e9;border-color:#eedbca;color:#92562c;}
+    .rank-change.same{background:#eff3f5;border-color:#dde5e9;color:#627883;}
+    .score-caption{font-size:9px;font-weight:600;letter-spacing:.8px;color:#627c86;text-align:right;margin-top:6px;}
+    .previous-score{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:12px;}
+    .previous-score strong{font-weight:600;color:#506b78;}
+    .comparison-note{color:#657f89;font-size:11px;margin:0 0 10px;line-height:1.6;}
+    .finding.new{background:#e9f7ef;border:1px solid #c6e5d2;border-left:3px solid #22845c;border-radius:8px;padding:11px 10px;margin:6px 0;}
+    .finding.new .finding-label{color:#205f43;font-weight:650;}
+    .finding-meta{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;flex-shrink:0;max-width:40%;}
+    .new-label{font-size:9px;font-weight:750;letter-spacing:.6px;background:#25734e;color:white;border-radius:4px;padding:3px 5px;}
+    .timeline-event.pharmacy{border-left:3px solid #67b18f;background:#edf8f1;padding:8px;margin:4px -5px;border-radius:5px;}
+    .evidence-step{padding:15px;font-size:14px;line-height:1.85;}
+    .evidence-step .step-number{width:25px;height:25px;font-size:11px;background:#edf4f3;color:#527a70;border:1px solid #dbe8e1;}
+    .evidence-code{background:transparent;color:#264c5a;font-weight:650;padding:0;}
+    .evidence-date{display:inline;background:#eaf3f8;color:#345f7d;border-radius:4px;padding:2px 5px;font-size:.9em;white-space:nowrap;}
+    .conflict{border-left:3px solid #cb9a5e;}
+    .next-step{border-left:3px solid #389b78;}
+    .reason{font-size:13px;line-height:1.8;}
+    .score-fill.animate{animation:score-update 850ms cubic-bezier(.2,.7,.2,1) both;}
+    @keyframes score-update{from{width:var(--previous-width);}to{width:var(--current-width);}}
+    @media(prefers-reduced-motion:reduce){.score-fill.animate{animation:none;}}
+    @media(max-width:1100px){.hypo{padding:17px;}.hypo-heading b{font-size:16px;}.evidence-step{padding:12px;font-size:13px;}}
+    .note-intro{color:#567480;font-size:13px;line-height:1.7;margin-bottom:14px;}
+    .note-review{background:#fff;border:1px solid #d9e5e9;border-radius:10px;padding:16px 18px;margin:8px 0;}
+    .note-review-title{font-size:11px;font-weight:750;letter-spacing:1px;text-transform:uppercase;color:#48776e;margin-bottom:11px;}
+    .review-chips{display:flex;flex-wrap:wrap;gap:7px;}
+    .review-chip{background:#eaf5ef;color:#32674e;border:1px solid #d1e8d9;border-radius:6px;padding:7px 10px;font-size:13px;}
+    .review-chip small{display:block;color:#5c7a6c;font-size:10px;margin-top:3px;}
+    .unknown-fragment{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #d4a767;background:#fff7e9;color:#7f633b;padding:9px 12px;margin-top:7px;font-size:13px;}
+    .input-steps{display:flex;gap:10px;flex-wrap:wrap;color:#69808b;font-size:11px;margin:0 0 14px;}
+    .input-steps span{background:#ecf2f4;border:1px solid #dde7eb;padding:5px 9px;border-radius:5px;}
     </style>
     """,
     unsafe_allow_html=True,
@@ -263,13 +309,20 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+input_mode = st.radio("Input mode", ["Demo cases", "Doctor's note"], horizontal=True,
+                      label_visibility="collapsed", key="input_mode")
+
 col_title, col_case = st.columns([2.6, 1.4])
 with col_title:
     st.markdown("<div class='title'>Every symptom has a reason.</div>", unsafe_allow_html=True)
     st.caption("Connect the dots. Challenge the first hypothesis. Follow the evidence.")
 with col_case:
-    case_id = st.selectbox("Select case", list(CASE_BY_ID), format_func=case_title,
-                           key="case_selector")
+    if input_mode == "Demo cases":
+        case_id = st.selectbox("Select case", list(CASE_BY_ID), format_func=case_title,
+                               key="case_selector")
+    else:
+        case_id = "doctor_note"
+        st.caption("Custom input · Review extracted findings before opening the board")
 
 def on_add(cid, ids):
     """Обработчик кнопки: выполняется ДО перерисовки, поэтому экран сразу актуален.
@@ -288,33 +341,99 @@ def on_reset(cid):
         st.session_state.backend_error = str(exc)
 
 
-if st.session_state.get("backend_error"):
-    st.error(st.session_state.pop("backend_error"))
+if input_mode == "Doctor's note":
+    sample = {"text": "", "symptom_onset": date.today().isoformat()}
+    st.markdown("<div class='input-steps'><span>01 · Describe</span><span>02 · Review findings</span><span>03 · Open board</span></div>", unsafe_allow_html=True)
+    st.caption("Review the extracted findings before opening the board. Unrecognised text will be listed separately.")
+    with st.form("doctor_note_form"):
+        note = st.text_area("Describe the patient", value=sample["text"], height=125,
+                            placeholder="Describe symptoms, examination and relevant history...", key="doctor_note_text")
+        onset = st.date_input("Symptom onset", value=date.fromisoformat(sample["symptom_onset"]), key="doctor_note_onset")
+        submitted = st.form_submit_button("Review findings")
+    signature = (note, onset.isoformat())
+    if submitted:
+        st.session_state.pop("doctor_note_result", None)
+        st.session_state.pop("doctor_note_review", None)
+        if not note.strip():
+            st.error("Enter a patient description first.")
+        else:
+            try:
+                parsed = backend.parse_text(note)
+                st.session_state["doctor_note_review"] = {"signature": signature, "parsed": parsed}
+            except backend.BackendError as exc:
+                st.error(str(exc))
+    review = st.session_state.get("doctor_note_review")
+    if not review:
+        st.caption("Review the note to see recognised findings here.")
+        st.stop()
+    if tuple(review["signature"]) != signature:
+        st.warning("The note or onset date has changed. Review findings again to update the board.")
+        st.stop()
+    parsed = review["parsed"]
+    findings_from_note = parsed.get("findings", [])
+    if parsed.get("preview_note"):
+        st.caption(parsed["preview_note"])
+    chips = ""
+    for item in findings_from_note:
+        name = L(item["code"])
+        if "value" in item:
+            name += f" · {item['value']} {item.get('unit', '')}".rstrip()
+        source = source_text(item.get("source"))
+        chips += f"<span class='review-chip'>{escape(name)}<small>{escape(source)}</small></span>"
+    st.markdown(f"<div class='note-review'><div class='note-review-title'>Recognised findings · {len(findings_from_note)}</div><div class='review-chips'>{chips or 'No findings recognised.'}</div></div>", unsafe_allow_html=True)
+    unknown = parsed.get("unknown", [])
+    if unknown:
+        st.warning("Unrecognised fragments are excluded from the board. Review them before continuing.")
+        for fragment in unknown:
+            st.markdown(f"<div class='unknown-fragment'>{escape(str(fragment))}</div>", unsafe_allow_html=True)
+    if not findings_from_note:
+        st.stop()
+    if st.button("Open hypothesis board", key="open_custom_board"):
+        custom_case = {"id": "doctor_note", "symptom_onset": onset.isoformat(),
+                       "findings": findings_from_note, "patient": parsed.get("patient", {}),
+                       "anchor_diagnosis": parsed.get("anchor_diagnosis"),
+                       "medications": [], "exposures": [], "treatments": [], "hidden_findings": []}
+        st.session_state.pop("doctor_note_result", None)
+        try:
+            st.session_state["doctor_note_result"] = backend.diagnose_custom(custom_case, parsed.get("hypotheses"))
+        except backend.BackendError as exc:
+            st.error(str(exc))
+    data = st.session_state.get("doctor_note_result")
+    if not data:
+        st.stop()
+    st.caption("Board based on the reviewed findings above. Unrecognised fragments were not included.")
+else:
+    if st.session_state.get("backend_error"):
+        st.error(st.session_state.pop("backend_error"))
 
-try:
-    data = backend.board(case_id)
-except backend.BackendError as exc:
-    stop_with(str(exc))
+    try:
+        data = backend.board(case_id)
+    except backend.BackendError as exc:
+        stop_with(str(exc))
 
-# Скрытые данные группируются по источнику: одна кнопка на источник.
-# Hidden data is grouped by source: one button per source.
-groups = {}
-for item in data["case"]["hidden_available"]:
-    groups.setdefault(item.get("source") or "other", []).append(item["id"])
+    # Скрытые данные группируются по источнику: одна кнопка на источник.
+    # Hidden data is grouped by source: one button per source.
+    groups = {}
+    for item in data["case"]["hidden_available"]:
+        groups.setdefault(item.get("source") or "other", []).append(item["id"])
 
-button_cols = st.columns(len(groups) + 1)
-for i, (source, ids) in enumerate(groups.items()):
-    with button_cols[i]:
-        text = ADD_BUTTON_TEXT.get(source, f"Add data: {source_text(source)}")
-        st.button(text, key="add" if i == 0 else f"add-{source}", on_click=on_add,
-                  args=(case_id, ids))
-with button_cols[-1]:
-    st.button("Reset", key="reset", on_click=on_reset, args=(case_id,))
+    button_cols = st.columns(len(groups) + 1)
+    for i, (source, ids) in enumerate(groups.items()):
+        with button_cols[i]:
+            text = ADD_BUTTON_TEXT.get(source, f"Add data: {source_text(source)}")
+            st.button(text, key="add" if i == 0 else f"add-{source}", on_click=on_add,
+                      args=(case_id, ids))
+    with button_cols[-1]:
+        st.button("Reset", key="reset", on_click=on_reset, args=(case_id,))
 
 case = data["case"]
 result = data["result"]
 revealed = set(case.get("revealed", []))
 previous = data.get("previous_scores", {})
+# Compare display positions using supplied scores; never alter the engine ranking.
+# Сравниваем места для отображения; порядок и баллы движка не меняем.
+previous_ranks = {name: position for position, (name, _) in enumerate(
+    sorted(previous.items(), key=lambda item: item[1], reverse=True), start=1)}
 
 # id → объект (находка / лекарство / воздействие) для подписей.
 # id → object (finding / medication / exposure) for labels.
@@ -339,11 +458,43 @@ def item_label(item_id):
     return text
 
 
+def evidence_html(text):
+    """Format known codes and dates; escape every text fragment.
+    Форматируем известные коды и даты, экранируем весь входной текст.
+    """
+    codes = {item.get("code") or item.get("name") for item in BY_ID.values()}
+    codes.update(h["disease"] for h in result.get("hypotheses", []))
+    codes.update(SOURCE_TEXT)
+    codes.discard(None)
+    tokens = sorted(codes, key=len, reverse=True)
+    pattern = r"(?<![\w])(?:\d{4}-\d{2}-\d{2}"
+    if tokens:
+        pattern += "|" + "|".join(re.escape(code) for code in tokens)
+    pattern += r")(?![\w])"
+    pieces, start = [], 0
+    for match in re.finditer(pattern, str(text)):
+        pieces.append(escape(str(text)[start:match.start()]))
+        token = match.group()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", token):
+            try:
+                displayed_date = date_text(token)
+                pieces.append(f"<time class='evidence-date' datetime='{escape(token)}'>{escape(displayed_date)}</time>")
+            except (ValueError, IndexError):
+                pieces.append(escape(token))
+        else:
+            pieces.append(f"<mark class='evidence-code' title='{escape(token)}'>{escape(L(token))}</mark>")
+        start = match.end()
+    pieces.append(escape(str(text)[start:]))
+    return "".join(pieces)
+
+
 # Ключ контейнера меняется при каждом новом состоянии → React строит доску заново,
 # а не правит текст на месте. Иначе переводчик страницы показывает старые числа.
 # The container key changes with every state → React rebuilds the board instead of
 # patching text in place; otherwise a page translator keeps showing stale numbers.
 board_key = "board-" + "-".join([case_id] + sorted(revealed))
+if input_mode == "Doctor's note":
+    board_key += "-" + sha256(repr(signature).encode("utf-8")).hexdigest()[:12]
 with st.container(key=board_key):
     # ----------  Фаза / Phase ---------------------------------------
     if revealed:
@@ -373,12 +524,14 @@ with st.container(key=board_key):
                     unsafe_allow_html=True)
         patient = case.get("patient") or {}
         sex = {"F": "Female", "M": "Male"}.get(patient.get("sex"), escape(str(patient.get("sex", ""))))
+        age = patient.get("age")
+        patient_heading = ", ".join(part for part in [sex, f"{age} years" if age is not None else ""] if part)
         st.markdown(
             f"""
             <div class='card patient-card'>
                 <div class='patient-avatar'>{escape(str(patient.get('age', '?')))}</div>
                 <div>
-                    <div class='patient-title'>{sex}, {escape(str(patient.get('age', '?')))} years</div>
+                    <div class='patient-title'>{escape(patient_heading) or 'Custom patient'}</div>
                     <div class='patient-id'>Synthetic patient · {escape(case['id'])}</div>
                 </div>
             </div>
@@ -388,8 +541,9 @@ with st.container(key=board_key):
 
         def row(item_id, item):
             new = " new" if item_id in revealed else ""
+            badge = "<span class='new-label'>NEW</span>" if new else ""
             return (f"<div class='finding{new}'><span class='finding-label'>{escape(item_label(item_id))}</span>"
-                    f"<span class='source'>{escape(source_text(item.get('source')))}</span></div>")
+                    f"<span class='finding-meta'>{badge}<span class='source'>{escape(source_text(item.get('source')))}</span></span></div>")
 
         st.markdown("<div class='subheading'>Symptoms and history</div>", unsafe_allow_html=True)
         st.markdown("".join(row(f["id"], f) for f in case.get("findings", [])), unsafe_allow_html=True)
@@ -477,18 +631,28 @@ with st.container(key=board_key):
                      if hypo.get("missing_exposure") else "")
             score_pct = round(hypo["score"] * 100)
             prev = previous.get(hypo["disease"])
-            prev_html = (f"<div class='previous-score'>Before new data: {round(prev * 100)} %</div>"
-                         if prev is not None else "")
+            prev_html = (f"<div class='previous-score'><span>Before new data: <strong>{round(prev * 100)} %</strong></span>"
+                         "<span>Compared with initial workup</span></div>" if prev is not None else "")
+            old_rank = previous_ranks.get(hypo["disease"])
+            movement = ""
+            if old_rank is not None:
+                direction = "up" if old_rank > idx else "down" if old_rank < idx else "same"
+                arrow = "↑" if direction == "up" else "↓" if direction == "down" else "↔"
+                movement = (f"<span class='rank-change {direction}' title='Position before new data → position now'>"
+                            f"{arrow} Rank {old_rank:02} → {idx:02}</span>")
+            kicker = "<div class='hypo-kicker'>Leading hypothesis</div>" if idx == 1 else ""
+            animation = " animate" if prev is not None and prev != hypo["score"] else ""
+            initial_width = round(prev * 100) if prev is not None else score_pct
             st.markdown(
                 f"""
                 <div class='hypo card {"rank-1" if idx == 1 else ""}'>
                     <div class='hypo-heading'>
-                        <b>{idx:02}. {escape(L(hypo["disease"]))} {badge}</b>
-                        <div class='score'>{score_pct}<small>%</small></div>
+                        <div class='hypo-name'>{kicker}<b>{idx:02}. {escape(L(hypo["disease"]))}</b><div class='hypo-badges'>{movement}{badge}</div></div>
+                        <div><div class='score'>{score_pct}<small>%</small></div><div class='score-caption'>SCORE</div></div>
                     </div>
                     <div class='symptom-chips'>{chips}</div>
-                    <div class='score-track'>
-                        <div class='score-fill' style='width:{score_pct}%'></div>
+                    <div class='score-track' role='progressbar' aria-label='Hypothesis score' aria-valuemin='0' aria-valuemax='100' aria-valuenow='{score_pct}'>
+                        <div class='score-fill{animation}' style='width:{score_pct}%;--previous-width:{initial_width}%;--current-width:{score_pct}%'></div>
                     </div>
                     {prev_html}
                 </div>
@@ -524,15 +688,15 @@ with st.container(key=board_key):
             best = result["hypotheses"][0]
             st.markdown(
                 "".join(f"<div class='evidence-step'><span class='step-number'>{n}</span>"
-                        f"<span>{escape(text)}</span></div>"
+                        f"<span>{evidence_html(text)}</span></div>"
                         for n, text in enumerate(best["evidence_chain"], start=1)),
                 unsafe_allow_html=True,
             )
 
         for cf in result.get("conflicts", []):
             st.markdown(
-                f"<div class='card conflict'><b>Conflicting data</b><br>{escape(cf['note'])}"
-                f"<br><span class='reason'>{escape(cf['effect'])}</span></div>",
+                f"<div class='card conflict'><b>Conflicting data</b><br>{evidence_html(cf['note'])}"
+                f"<br><span class='reason'>{evidence_html(cf['effect'])}</span></div>",
                 unsafe_allow_html=True,
             )
 
@@ -542,7 +706,7 @@ with st.container(key=board_key):
                      else f"Check: {L(nxt['code'])}")
             st.markdown(
                 f"<div class='card next-step'><b>What to check next</b><br>{escape(title)}"
-                f"<br><span class='reason'>{escape(nxt.get('reason', ''))}</span></div>",
+                f"<br><span class='reason'>{evidence_html(nxt.get('reason', ''))}</span></div>",
                 unsafe_allow_html=True,
             )
 

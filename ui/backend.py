@@ -24,7 +24,7 @@ API_URL = os.environ.get("DR_HOUSE_API_URL", "").rstrip("/")
 MODE = "http" if API_URL else "direct"
 
 __all__ = ["MODE", "API_URL", "BackendError", "label", "list_cases", "board", "add_finding",
-           "reset"]
+           "reset", "parse_text", "diagnose_custom"]
 
 
 class BackendError(RuntimeError):
@@ -70,3 +70,20 @@ else:
 
     def reset(case_id):
         return _http("POST", f"/cases/{case_id}/reset")
+
+
+# Text-entry adapters use the same server contract as the existing case board.
+# Адаптеры текстового ввода используют существующий контракт сервера.
+def parse_text(text):
+    if MODE == "http":
+        return _http("POST", "/parse-text", {"text": text})
+    return _store.parse_text(text)
+
+
+def diagnose_custom(case, hypotheses=None):
+    if MODE == "http":
+        return _http("POST", "/diagnose/custom", {"case": case, "hypotheses": hypotheses})
+    try:
+        return _store.diagnose_custom(case, hypotheses)
+    except _store.ValidationError as exc:
+        raise BackendError(str(exc)) from exc
