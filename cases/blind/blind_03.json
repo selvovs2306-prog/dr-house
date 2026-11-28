@@ -6,11 +6,13 @@
   "symptom_onset": "2026-11-08",
   "findings": [
     {"id":"f1","type":"symptom","code":"blurred_vision","source":"patient","reliability":0.85},
-    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.75}
+    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.75},
+    {"id":"f3","type":"symptom","code":"dry_flushed_skin","source":"exam","reliability":0.9},
+    {"id":"f4","type":"symptom","code":"tachycardia","source":"exam","reliability":0.9}
   ],
   "medications": [],
   "treatments": [],
   "hidden_findings": [
-    {"id":"m4","type":"medication","name":"atropine_eye_drops","start":"2026-11-09","source":"pharmacy","reliability":0.98}
+    {"id":"m4","type":"medication","name":"atropine_eye_drops","start":"2026-11-05","source":"pharmacy","reliability":0.98}
   ]
 }

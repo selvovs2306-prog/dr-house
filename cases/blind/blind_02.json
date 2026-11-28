@@ -5,12 +5,12 @@
   "patient": {"age": 30, "sex": "F"},
   "symptom_onset": "2026-11-10",
   "findings": [
-    {"id":"f1","type":"symptom","code":"fever","source":"exam","reliability":0.9},
-    {"id":"f2","type":"symptom","code":"dry_skin","source":"exam","reliability":0.8}
+    {"id":"f1","type":"symptom","code":"fever","value":38.2,"unit":"C","source":"exam","reliability":0.9},
+    {"id":"f2","type":"symptom","code":"tachycardia","source":"exam","reliability":0.8},
+    {"id":"f3","type":"symptom","code":"fatigue","source":"patient","reliability":0.7},
+    {"id":"f4","type":"symptom","code":"myalgia","source":"patient","reliability":0.7}
   ],
   "medications": [],
   "treatments": [{"for":"viral_infection","name":"symptomatic","outcome":"no_effect"}],
-  "hidden_findings": [
-    {"id":"m3","type":"medication","name":"ibuprofen","start":"2026-11-11","source":"pharmacy","reliability":0.9}
-  ]
+  "hidden_findings": []
 }

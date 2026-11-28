@@ -74,10 +74,12 @@ else:
 
 # Text-entry adapters use the same server contract as the existing case board.
 # Адаптеры текстового ввода используют существующий контракт сервера.
-def parse_text(text):
+def parse_text(text, onset=None):
+    # onset — дата начала симптомов (ISO) для лекарств. / Symptom onset (ISO) for medications.
     if MODE == "http":
-        return _http("POST", "/parse-text", {"text": text})
-    return _store.parse_text(text)
+        body = {"text": text} if onset is None else {"text": text, "onset": onset}
+        return _http("POST", "/parse-text", body)
+    return _store.parse_text(text, onset)
 
 
 def diagnose_custom(case, hypotheses=None):

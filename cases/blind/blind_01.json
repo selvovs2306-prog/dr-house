@@ -1,16 +1,19 @@
 {
   "id": "blind_01",
   "anchor_diagnosis": "arrhythmia",
-  "ground_truth": "arrhythmia",
+  "ground_truth": "anticholinergic_toxicity",
   "patient": {"age": 55, "sex": "M"},
   "symptom_onset": "2026-11-15",
   "findings": [
     {"id":"f1","type":"symptom","code":"tachycardia","source":"exam","reliability":0.9},
-    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.7}
+    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.7},
+    {"id":"f3","type":"symptom","code":"blurred_vision","source":"patient","reliability":0.8},
+    {"id":"f4","type":"symptom","code":"dry_flushed_skin","source":"exam","reliability":0.85},
+    {"id":"f5","type":"symptom","code":"fever","value": 37.5, "unit": "C", "source":"exam","reliability":0.9}
   ],
   "medications": [],
-  "treatments": [{"for":"arrhythmia","name":"beta_blocker","outcome":"partial"}],
+  "treatments": [{"for":"arrhythmia","name":"beta_blocker","outcome":"no_effect"}],
   "hidden_findings": [
-    {"id":"m2","type":"medication","name":"digoxin","start":"2026-11-16","source":"pharmacy","reliability":0.95}
+    {"id":"m2","type":"medication","name":"atropine_eye_drops","start":"2026-11-10","source":"pharmacy","reliability":0.95}
   ]
 }

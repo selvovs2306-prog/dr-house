@@ -21,6 +21,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -144,8 +145,13 @@ Return ONLY a JSON object, no prose:
   "findings": [{{"code": "<code from the list>", "type": "symptom" | "sign" | "lab" | "history",
                 "present": true | false, "normal": true | false,
                 "source": "patient" | "exam" | "lab", "evidence": "<exact words from the note>"}}],
+  "medications": [{{"name": "<code from the drug/exposure list>",
+                   "days_before_onset": <int or null>, "days_ago": <int or null>,
+                   "date": "<YYYY-MM-DD or null>", "source": "patient" | "pharmacy" | "ehr"}}],
   "unknown": ["<fragments describing clinical facts that match no code>"],
   "suggested_diseases": ["<0-3 codes from: {diseases}>"]}}
+Medications and exposures — use ONLY these codes (code: meaning):
+{drugs}
 Rules:
 - "present": false when the note says the sign is absent ("no sweating", "afebrile").
 - "normal": true only for a test or measurement reported as normal ("normal ECG", "BP normal").
@@ -153,16 +159,41 @@ Rules:
 - "Denies new medications" → code "denies_new_medications", type "history".
 - Report EVERY clinical fact you can map, including absent ones ("no sputum" → sputum_production, present false).
 - A cough lasting weeks → also persistent_cough.
+- Medications/exposures: when it STARTED. "2 days before the symptoms" → days_before_onset 2;
+  "3 weeks ago" → days_ago 21; "smoker for 20 years" → days_ago 7300; an exact date → date.
+  "source": "pharmacy" if pharmacy records mention it, "ehr" for medical records, else "patient".
+  Do not list a medication the note says is NOT taken.
 - Never invent codes. Never add findings that are not in the note."""
 
 
-def llm_parse_note(text, known_codes, labels, diseases):
-    """Текст → находки через LLM, с проверкой кодов. Формат как у textparse.parse_note.
-    Text → findings via the LLM, codes validated. Same format as textparse.parse_note.
+def llm_start(item, onset=None, today=None):
+    """Дата начала из ответа LLM (дата / дни до онсета / дни назад) или None.
+    Start date from the LLM item (date / days before onset / days ago) or None.
+    """
+    today = today or date.today()
+    raw_date = item.get("date")
+    if isinstance(raw_date, str):
+        try:
+            return date.fromisoformat(raw_date).isoformat()
+        except ValueError:
+            pass
+    before, ago = item.get("days_before_onset"), item.get("days_ago")
+    if isinstance(before, int) and before >= 0 and onset:
+        return (onset - timedelta(days=before)).isoformat()
+    if isinstance(ago, int) and ago >= 0:
+        return (today - timedelta(days=ago)).isoformat()
+    return None
+
+
+def llm_parse_note(text, known_codes, labels, diseases, drugs=(), exposure_codes=(),
+                   onset=None, today=None):
+    """Текст → находки и лекарства через LLM, с проверкой кодов. Формат как у textparse.
+    Text → findings and medications via the LLM, codes validated. Same format as textparse.
     """
     codes_text = "\n".join(f"- {c}: {labels.get(c, c)}" for c in known_codes)
+    drugs_text = "\n".join(f"- {d}: {labels.get(d, d)}" for d in drugs) or "- (none)"
     reply = chat([{"role": "system", "content": PARSE_PROMPT.format(
-                       codes=codes_text, diseases=", ".join(diseases))},
+                       codes=codes_text, diseases=", ".join(diseases), drugs=drugs_text)},
                   {"role": "user", "content": text}],
                  max_tokens=3000, json_mode=True)  # длинный JSON + «раздумья» / long JSON + thinking
     data = extract_json(reply)
@@ -194,8 +225,26 @@ def llm_parse_note(text, known_codes, labels, diseases):
     if raw_patient.get("sex") in ("F", "M"):
         patient["sex"] = raw_patient["sex"]
     suggested = [d for d in data.get("suggested_diseases") or [] if d in set(diseases)][:3]
+    meds, exposures, unresolved, seen_drugs = [], [], [], set()
+    for item in data.get("medications") or []:
+        name = str(item.get("name", "")).strip()
+        if name not in set(drugs) or name in seen_drugs:
+            continue  # выдуманное лекарство / invented drug
+        seen_drugs.add(name)
+        start = llm_start(item, onset, today)
+        if start is None:
+            unresolved.append(labels.get(name, name))
+            continue
+        source = item.get("source") if item.get("source") in ("patient", "pharmacy", "ehr") else "patient"
+        is_exposure = name in set(exposure_codes)
+        target = exposures if is_exposure else meds
+        target.append({"id": f"{'e' if is_exposure else 'm'}{len(target) + 1}",
+                       "type": "exposure" if is_exposure else "medication", "name": name,
+                       "label": labels.get(name, name), "start": start, "source": source,
+                       "reliability": 0.95 if source in ("pharmacy", "ehr") else 0.7})
     return {"findings": findings, "unknown": [str(u) for u in unknown if str(u).strip()],
-            "patient": patient, "suggested_diseases": suggested}
+            "patient": patient, "suggested_diseases": suggested, "medications": meds,
+            "exposures": exposures, "unresolved": unresolved}
 
 
 EXPLAIN_PROMPT = """You explain the result of a deterministic diagnostic reasoning engine

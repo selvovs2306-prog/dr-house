@@ -270,3 +270,96 @@ def test_http_diagnose_accepts_whole_case():
         {"id": "f1", "type": "symptom", "code": "fever", "source": "exam", "reliability": 0.9}]}
     assert client.post("/diagnose", json={"case": case}).json()["result"]["case_id"] == "t"
     assert client.post("/diagnose", json={}).status_code == 400
+
+
+# --- лекарства и даты из записки / medications and dates from the note --------------
+
+from datetime import date as _date
+
+from api import medparse
+
+DRUGS = list(KB["drugs"])
+EXPOSURES = {"cigarette_smoking", "occupational_dust_exposure"}
+ONSET, TODAY = _date(2026, 11, 12), _date(2026, 11, 14)
+
+
+def _meds(text, onset=ONSET):
+    return medparse.parse_medications(text, DRUGS, LABELS, EXPOSURES, onset, TODAY)
+
+
+@pytest.mark.parametrize("sentence, expected", [
+    ("atropine eye drops started 2 days before the symptoms", "2026-11-10"),
+    ("started lisinopril 3 weeks ago", "2026-10-24"),
+    ("benadryl yesterday", "2026-11-13"),
+    ("prednisone since 2025", "2025-01-01"),
+    ("ibuprofen from 2026-09-01", "2026-09-01"),
+    ("атропиновые капли 2 дня назад", "2026-11-12"),
+])
+def test_medication_start_dates(sentence, expected):
+    r = _meds(sentence)
+    assert [m["start"] for m in r["medications"]] == [expected]
+
+
+def test_medication_source_exposures_and_negation():
+    r = _meds("Pharmacy records show atropine drops started 2 days before the symptoms. "
+              "Smoker for 20 years. No ibuprofen.")
+    assert [(m["name"], m["source"], m["reliability"]) for m in r["medications"]] == [
+        ("atropine_eye_drops", "pharmacy", 0.95)]
+    assert [(e["name"], e["type"]) for e in r["exposures"]] == [("cigarette_smoking", "exposure")]
+    assert "ibuprofen" not in {m["name"] for m in r["medications"]}
+
+
+def test_medication_without_date_is_unresolved():
+    r = _meds("Uses atropine drops.")
+    assert r["medications"] == [] and r["unresolved"] == ["Atropine eye drops"]
+    r = _meds("atropine drops 2 days before the symptoms", onset=None)
+    assert r["unresolved"] == ["Atropine eye drops"]  # без даты онсета не посчитать / no onset
+
+
+def test_store_parse_text_note_with_medication_feeds_engine():
+    note = ("68-year-old woman. Racing heart, blurred vision, fever 37.9, dry flushed skin, "
+            "confusion. Denies taking new medications. Pharmacy records show atropine eye drops "
+            "started 2 days before the symptoms.")
+    parsed = store.parse_text(note, "2026-11-12")
+    assert [m["name"] for m in parsed["medications"]] == ["atropine_eye_drops"]
+    assert not any("atropine" in u.lower() for u in parsed["unknown"])
+    case = {"id": "note", "symptom_onset": "2026-11-12", "findings": parsed["findings"],
+            "medications": parsed["medications"], "exposures": parsed["exposures"]}
+    result = store.diagnose_custom(case)["result"]
+    assert result["hypotheses"][0]["disease"] == "anticholinergic_toxicity"
+    assert result["conflicts"]  # «отрицает» против аптеки / denial vs pharmacy
+
+
+def test_store_parse_text_reports_undated_medication():
+    parsed = store.parse_text("Fever. Uses atropine drops.", "2026-11-12")
+    assert any("start date not found" in u for u in parsed["unknown"])
+
+
+def test_llm_start_conversion():
+    assert llm.llm_start({"days_before_onset": 2}, ONSET, TODAY) == "2026-11-10"
+    assert llm.llm_start({"days_ago": 7}, ONSET, TODAY) == "2026-11-07"
+    assert llm.llm_start({"date": "2026-01-05"}, ONSET, TODAY) == "2026-01-05"
+    assert llm.llm_start({"days_before_onset": 2}, None, TODAY) is None
+    assert llm.llm_start({}, ONSET, TODAY) is None
+
+
+def test_llm_parse_medications_validated(llm_on, monkeypatch):
+    reply = json.dumps({"findings": [], "medications": [
+        {"name": "atropine_eye_drops", "days_before_onset": 2, "source": "pharmacy"},
+        {"name": "made_up_drug", "days_ago": 1},
+        {"name": "cigarette_smoking", "days_ago": 7300},
+        {"name": "lisinopril"}]})
+    monkeypatch.setattr(llm, "chat", lambda m, **kw: reply)
+    r = llm.llm_parse_note("note", CODES, LABELS, known_diseases(KB), DRUGS, EXPOSURES, ONSET, TODAY)
+    assert [(m["name"], m["start"], m["source"]) for m in r["medications"]] == [
+        ("atropine_eye_drops", "2026-11-10", "pharmacy")]
+    assert [e["name"] for e in r["exposures"]] == ["cigarette_smoking"]
+    assert r["unresolved"] == ["Lisinopril"]
+
+
+def test_rule_based_date_overrides_llm_date(llm_on, monkeypatch):
+    reply = json.dumps({"findings": [{"code": "dry_cough"}],
+                        "medications": [{"name": "lisinopril", "days_ago": 15}]})
+    monkeypatch.setattr(llm, "chat", lambda m, **kw: reply)
+    parsed = store.parse_text("Dry cough. Started lisinopril 4 weeks ago.", "2026-11-20", "2026-11-28")
+    assert [(m["name"], m["start"]) for m in parsed["medications"]] == [("lisinopril", "2026-10-31")]

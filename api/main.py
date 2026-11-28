@@ -38,6 +38,9 @@ class CustomCaseIn(BaseModel):
 
 class TextIn(BaseModel):
     text: str
+    # Дата начала симптомов (YYYY-MM-DD) — для «2 days before the symptoms».
+    # Symptom onset (YYYY-MM-DD) — for "2 days before the symptoms".
+    onset: str | None = None
 
 
 def _guard(fn, *args):
@@ -103,4 +106,7 @@ def diagnose_custom(body: CustomCaseIn):
 
 @app.post("/parse-text")
 def parse_text(body: TextIn):
-    return store.parse_text(body.text)
+    try:
+        return store.parse_text(body.text, body.onset)
+    except ValueError as exc:
+        raise HTTPException(422, f"onset must be YYYY-MM-DD: {exc}") from exc

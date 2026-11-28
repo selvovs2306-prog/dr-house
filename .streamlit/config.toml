@@ -1,0 +1,10 @@
+# Streamlit theme for the Dr. House demo (read when running `streamlit run ui/app.py`
+# from the project root). The UI is designed for a light theme; without this, a dark
+# OS theme makes inputs and form buttons dark while our text stays dark blue.
+[theme]
+base = "light"
+primaryColor = "#087f75"
+backgroundColor = "#f4f7f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#233b49"
+font = "sans serif"

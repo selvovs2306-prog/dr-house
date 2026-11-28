@@ -11,13 +11,14 @@ Demo state (what is already revealed) lives in process memory.
 """
 
 import json
+from datetime import date
 from pathlib import Path
 
 from engine import (ValidationError, diagnose as engine_diagnose, known_codes, known_diseases,
                     known_exposures, load_case, load_kb, prepare_case, public_case,
                     reveal_hidden, unknown_codes, unknown_exposures)
 
-from . import llm, textparse
+from . import llm, medparse, textparse
 from .labels import all_labels, label
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -239,38 +240,70 @@ def _test_codes():
     return {c for d in KB["diseases"].values() for c in d.get("confirm", [])}
 
 
-def parse_text(text):
-    """Текст врача → находки (только коды справочника) + нераспознанные фрагменты.
-    Doctor's text → findings (KB codes only) + unrecognised fragments.
+def _exposure_codes():
+    """Не-лекарственные воздействия (kb/exposures.json). / Non-drug exposures (kb/exposures.json)."""
+    path = ROOT / "kb" / "exposures.json"
+    if not path.exists():
+        return set()
+    return {k for k in json.loads(path.read_text(encoding="utf-8")) if not k.startswith("_")}
 
+
+def _as_date(value):
+    if value is None or isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value))
+
+
+def parse_text(text, onset=None, today=None):
+    """Текст врача → находки, лекарства и воздействия (только коды справочника).
+    Doctor's text → findings, medications and exposures (KB codes only).
+
+    onset — дата начала симптомов (нужна для «2 days before the symptoms»); today — дата
+    записки (для «3 weeks ago», по умолчанию сегодня).
+    onset is the symptom onset (for "2 days before the symptoms"); today is the note date
+    (for "3 weeks ago"; defaults to today).
     Уровень 1 — LLM (если настроена); уровень 2 — ключевые слова (всегда работает).
     Level 1 is the LLM (if configured); level 2 is keywords (always works).
     В ответе: parser ("llm" | "keywords") и preview_note для интерфейса.
     The reply carries parser ("llm" | "keywords") and preview_note for the UI.
     """
+    onset, today = _as_date(onset), _as_date(today)
     codes, labels = known_codes(KB), all_labels("en")
+    drugs, exposure_codes = known_exposures(KB), _exposure_codes()
     keywords = textparse.parse_note(text, codes, labels, _test_codes())
+    meds = medparse.parse_medications(text, drugs, labels, exposure_codes, onset, today)
+    keywords.update(medications=meds["medications"], exposures=meds["exposures"],
+                    unresolved=meds["unresolved"])
     reason = "LLM not configured"
+    parsed = None
     if llm.is_enabled():
         try:
-            parsed = llm.llm_parse_note(text, codes, labels, known_diseases(KB))
+            parsed = llm.llm_parse_note(text, codes, labels, known_diseases(KB), drugs,
+                                        exposure_codes, onset, today)
             added = merge_findings(parsed, keywords)
             note = f"Parsed by LLM ({llm.settings()['model']}); codes checked against the KB"
             if added:
                 note += f"; keyword parser added: {', '.join(added)}"
             parsed.update(parser="llm", preview_note=note + ".")
-            return parsed
         except llm.LLMError as exc:
             reason = str(exc)
-    parsed = keywords
-    parsed.update(parser="keywords",
-                  preview_note=f"Parsed offline with the keyword parser ({reason}).")
+            parsed = None
+    if parsed is None:
+        parsed = keywords
+        parsed.update(parser="keywords",
+                      preview_note=f"Parsed offline with the keyword parser ({reason}).")
+    # Предложения с лекарствами — не «нераспознанное»; лекарства без даты — предупреждение.
+    # Sentences with medications are not "unrecognised"; undated medications are a warning.
+    med_text = " ".join(meds["sentences"]).lower()
+    parsed["unknown"] = [u for u in parsed.get("unknown", []) if u.lower() not in med_text]
+    parsed["unknown"] += [f"{name}: start date not found (needed for the time window)"
+                          for name in parsed.get("unresolved", [])]
     return parsed
 
 
 def merge_findings(primary, extra):
-    """Добавить в ответ LLM находки ключевых слов с кодами, которых у LLM нет.
-    Add keyword findings whose codes the LLM missed. Returns the added codes.
+    """Добавить в ответ LLM находки и лекарства ключевых слов, которых у LLM нет.
+    Add keyword findings and medications the LLM missed. Returns the added codes.
     """
     have = {f["code"] for f in primary["findings"]}
     added = []
@@ -279,6 +312,25 @@ def merge_findings(primary, extra):
             primary["findings"].append(dict(f, id=f"f{len(primary['findings']) + 1}"))
             have.add(f["code"])
             added.append(f["code"])
+    for key in ("medications", "exposures"):
+        names = {r["name"] for r in primary.get(key, [])}
+        exact = {r["name"]: r for r in extra.get(key, [])}
+        # Даты считает код, а не LLM: если разбор по шаблону понял дату, она главнее.
+        # Dates are computed by code, not the LLM: a rule-based date wins when available.
+        for r in primary.get(key, []):
+            if r["name"] in exact and exact[r["name"]]["start"] != r["start"]:
+                r["start"] = exact[r["name"]]["start"]
+                r["source"] = exact[r["name"]]["source"] if r["source"] == "patient" else r["source"]
+        for r in extra.get(key, []):
+            if r["name"] not in names:
+                target = primary.setdefault(key, [])
+                prefix = "e" if key == "exposures" else "m"
+                target.append(dict(r, id=f"{prefix}{len(target) + 1}"))
+                added.append(r["name"])
+    dated = {r["name"] for k in ("medications", "exposures") for r in primary.get(k, [])}
+    primary["unresolved"] = [n for n in dict.fromkeys(primary.get("unresolved", []) +
+                                                       extra.get("unresolved", []))
+                             if not any(all_labels("en").get(d) == n for d in dated)]
     for key, value in extra.get("patient", {}).items():
         primary.setdefault("patient", {}).setdefault(key, value)
     return added

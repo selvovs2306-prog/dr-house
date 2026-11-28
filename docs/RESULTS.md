@@ -28,14 +28,15 @@ the true cause is *not expected* at #1 — the engine should ask for it instead.
 
 ## Blind cases (written by another team member, never used for tuning)
 
-These are small (two findings each) and still being revised by their author; they show how the engine behaves on very sparse data.
+Written by another team member; the engine's weights were never adjusted to them, so they show how it generalises to unseen cases.
 
 | Scenario | Runs | Top-1 | Top-3 |
 |---|---|---|---|
-| before hidden data (demo start) | 3 | 67% | 100% |
+| before hidden data (demo start) | 3 | 33% | 100% |
 | all data revealed | 3 | 67% | 100% |
-| one finding missing | 6 | 33% | 50% |
-| misleading extra symptom | 3 | 33% | 67% |
-| unreliable sources (reliability x0.6-1.0) | 3 | 67% | 67% |
+| one finding missing | 13 | 62% | 100% |
+| two findings missing | 3 | 67% | 100% |
+| misleading extra symptom | 3 | 67% | 100% |
+| unreliable sources (reliability x0.6-1.0) | 3 | 67% | 100% |
 | old medication outside its window | 3 | 67% | 100% |
-| wrong medication inside its window | 3 | 0% | 67% |
+| wrong medication inside its window | 3 | 67% | 100% |

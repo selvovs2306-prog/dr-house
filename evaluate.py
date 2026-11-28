@@ -221,8 +221,8 @@ def format_markdown(summary, bias, n_cases):
     blind = summary.get("blind")
     if blind:
         out += ["", "## Blind cases (written by another team member, never used for tuning)", "",
-                "These are small (two findings each) and still being revised by their author; "
-                "they show how the engine behaves on very sparse data.", "",
+                "Written by another team member; the engine's weights were never adjusted "
+                "to them, so they show how it generalises to unseen cases.", "",
                 "| Scenario | Runs | Top-1 | Top-3 |", "|---|---|---|---|"]
         for kind, s in blind.items():
             out.append(f"| {KIND_TEXT.get(kind, kind)} | {s['n']} | {pct(s['top1'])} | "

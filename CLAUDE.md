@@ -78,6 +78,7 @@ kb/labels.json      # названия кодов en / sk для интерфе�
 api/                # роль C: сервер FastAPI поверх движка (store.py — логика, main.py — адреса)
   llm.py            # LLM (OpenAI-совместимый API, настройки в .env): текст → коды, пересказ
   textparse.py      # запасной разбор текста без LLM: словарь из kb + синонимы + отрицания
+  medparse.py       # лекарства и воздействия из текста с датой начала (без LLM)
 ui/                 # роль D: интерфейс Streamlit (backend.py — store напрямую или HTTP)
 docs/
   ROLE_A_GUIDE.md   # что и в каком формате пишет A

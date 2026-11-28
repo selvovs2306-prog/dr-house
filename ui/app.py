@@ -194,6 +194,18 @@ st.markdown(
     .unscored{color:#6b808a;font-size:12px;line-height:1.6;margin:6px 0 10px;}
     .explanation{font-size:14px;color:#2f4a57;background:#f7fafb;}
     .reason{font-size:12px;color:#5f7782;}
+    /* Doctor's note form: readable in any OS theme (light inputs, teal submit button, clear alerts). */
+    .stTextArea textarea,[data-testid="stDateInput"] input{background:#fff!important;color:#233b49!important;-webkit-text-fill-color:#233b49!important;caret-color:#087f75;}
+    .stTextArea textarea::placeholder{color:#7a929d!important;-webkit-text-fill-color:#7a929d!important;}
+    /* Rounded border like the date field: clip the square textarea so it does not cover the corners. */
+    [data-testid="stTextAreaRootElement"]{background:#fff!important;border-radius:8px;overflow:hidden;}
+    .stTextArea textarea{background:transparent!important;border-radius:8px;}
+    .stFormSubmitButton>button{background:#087f75!important;color:#fff!important;border:1px solid #087f75!important;padding:10px 18px;border-radius:8px;min-height:44px;font-weight:600;}
+    .stFormSubmitButton>button:hover{background:#066b62!important;border-color:#066b62!important;}
+    .stFormSubmitButton>button p{color:#fff!important;}
+    [data-testid="stForm"]{background:#fff;border-color:#dce6e9!important;border-radius:11px;}
+    [data-testid="stAlert"] p,[data-testid="stAlert"] div{color:#5c4a1e!important;}
+    [data-testid="stAlertContentError"] p,[data-testid="stAlertContentError"] div{color:#8a2d1f!important;}
     /* Demo storytelling: rank movement and newly linked evidence. */
     .hypo{padding:21px 22px;}
     .hypo.rank-1{background:linear-gradient(135deg,#ffffff 50%,#f1faf6);box-shadow:0 5px 18px #167c5a0a;}
@@ -358,7 +370,9 @@ if input_mode == "Doctor's note":
             st.error("Enter a patient description first.")
         else:
             try:
-                parsed = backend.parse_text(note)
+                # Дата начала симптомов нужна для лекарств: «2 days before the symptoms».
+                # The onset date is needed for medications: "2 days before the symptoms".
+                parsed = backend.parse_text(note, onset.isoformat())
                 st.session_state["doctor_note_review"] = {"signature": signature, "parsed": parsed}
             except backend.BackendError as exc:
                 st.error(str(exc))
@@ -385,6 +399,15 @@ if input_mode == "Doctor's note":
         source = source_text(item.get("source"))
         chips += f"<span class='review-chip'>{escape(name)}<small>{escape(source)}</small></span>"
     st.markdown(f"<div class='note-review'><div class='note-review-title'>Recognised findings · {len(findings_from_note)}</div><div class='review-chips'>{chips or 'No findings recognised.'}</div></div>", unsafe_allow_html=True)
+    # Лекарства и воздействия с датой начала. / Medications and exposures with a start date.
+    records_from_note = parsed.get("medications", []) + parsed.get("exposures", [])
+    if records_from_note:
+        med_chips = "".join(
+            f"<span class='review-chip'>{escape(L(r['name']))} · since {escape(date_text(r['start']))}"
+            f"<small>{escape(source_text(r.get('source')))}</small></span>" for r in records_from_note)
+        st.markdown(f"<div class='note-review'><div class='note-review-title'>Medications and exposures · "
+                    f"{len(records_from_note)}</div><div class='review-chips'>{med_chips}</div></div>",
+                    unsafe_allow_html=True)
     unknown = parsed.get("unknown", [])
     if unknown:
         st.warning("Unrecognised fragments are excluded from the board. Review them before continuing.")
@@ -396,7 +419,9 @@ if input_mode == "Doctor's note":
         custom_case = {"id": "doctor_note", "symptom_onset": onset.isoformat(),
                        "findings": findings_from_note, "patient": parsed.get("patient", {}),
                        "anchor_diagnosis": parsed.get("anchor_diagnosis"),
-                       "medications": [], "exposures": [], "treatments": [], "hidden_findings": []}
+                       "medications": parsed.get("medications", []),
+                       "exposures": parsed.get("exposures", []),
+                       "treatments": [], "hidden_findings": []}
         st.session_state.pop("doctor_note_result", None)
         try:
             st.session_state["doctor_note_result"] = backend.diagnose_custom(custom_case, parsed.get("hypotheses"))
