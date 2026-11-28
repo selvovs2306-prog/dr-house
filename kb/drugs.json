@@ -2,104 +2,144 @@
   "atropine_eye_drops": {
     "causes": [
       "anticholinergic_toxicity"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 4
+    }
   },
-
 
   "diphenhydramine": {
     "causes": [
       "anticholinergic_toxicity",
       "arrhythmia"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 7
+    }
   },
-
 
   "tricyclic_antidepressant": {
     "causes": [
       "anticholinergic_toxicity",
       "hypertension"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 7
+    }
   },
-
 
   "scopolamine": {
     "causes": [
       "anticholinergic_toxicity"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 7
+    }
   },
-
 
   "lisinopril": {
     "causes": [
       "ace_inhibitor_cough"
-    ]
+    ],
+    "window": {
+      "min_days": 10,
+      "max_days": 30
+    }
   },
-
 
   "enalapril": {
     "causes": [
       "ace_inhibitor_cough"
-    ]
+    ],
+    "window": {
+      "min_days": 10,
+      "max_days": 30
+    }
   },
-
 
   "captopril": {
     "causes": [
       "ace_inhibitor_cough"
-    ]
+    ],
+    "window": {
+      "min_days": 10,
+      "max_days": 30
+    }
   },
-
 
   "ibuprofen": {
     "causes": [
       "chronic_kidney_disease",
       "hypertension"
-    ]
+    ],
+    "window": {
+      "min_days": 14,
+      "max_days": 60
+    }
   },
-
 
   "pseudoephedrine": {
     "causes": [
       "hypertension"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 7
+    }
   },
 
-
   "prednisone": {
-    "_comment": "Steroid-induced diabetes is a secondary form; mapped to type_2_diabetes_mellitus as approximation, verify",
     "causes": [
       "hypertension",
       "type_2_diabetes_mellitus"
-    ]
+    ],
+    "window": {
+      "min_days": 30,
+      "max_days": 365
+    }
   },
-
 
   "oral_contraceptives": {
     "causes": [
       "hypertension"
-    ]
+    ],
+    "window": {
+      "min_days": 30,
+      "max_days": 365
+    }
   },
-
 
   "azithromycin": {
     "causes": [
       "arrhythmia"
-    ]
+    ],
+    "window": {
+      "min_days": 1,
+      "max_days": 7
+    }
   },
-
 
   "cigarette_smoking": {
-    "_comment": "Non-drug exposure; ask B whether drugs.json may hold exposures",
     "causes": [
       "chronic_obstructive_pulmonary_disease"
-    ]
+    ],
+    "window": {
+      "min_days": 0,
+      "max_days": 0
+    }
   },
 
-
   "occupational_dust_exposure": {
-    "_comment": "Non-drug exposure; ask B whether drugs.json may hold exposures",
     "causes": [
       "chronic_obstructive_pulmonary_disease"
-    ]
+    ],
+    "window": {
+      "min_days": 0,
+      "max_days": 0
+    }
   }
 }
