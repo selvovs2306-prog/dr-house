@@ -29,10 +29,10 @@ hidden data only as `hidden_available`), `result` (engine contract, see `CLAUDE.
 
 | File | Purpose |
 | --- | --- |
-| `ui/app.py` | Streamlit UI, styling, Slovak texts |
+| `ui/app.py` | Streamlit UI, styling, English texts (`UI_LANG`) |
 | `ui/backend.py` | Data source: `api/store.py` directly or the HTTP server |
 | `ui/requirements.txt` | Dependencies for the interface only |
-| `kb/labels.json` | Display names for codes (`en`, `sk`); add Slovak labels here |
+| `kb/labels.json` | Display names for codes (`en`, plus `sk` kept for later) |
 
 ## What the UI handles
 
@@ -44,5 +44,8 @@ hidden data only as `hidden_available`), `result` (engine contract, see `CLAUDE.
 - Timeline built from `symptom_onset` and medication / exposure start dates.
 - Conflicts, next best step (`records` or `test`) with the engine's reason.
 
-The engine's evidence chain is in English; UI texts are Slovak. Missing Slovak
-labels fall back to English — add them to `kb/labels.json` under `"sk"`.
+The interface is in English, like all codes and the engine's evidence chain:
+page translators (Google Translate) handle English best. The app guards against
+translator DOM changes, so translating the page in the browser is safe.
+Slovak labels from the first version stay in `kb/labels.json` under `"sk"`;
+switching `UI_LANG` in `ui/app.py` uses them for code names (UI texts are English).

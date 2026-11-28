@@ -1,5 +1,5 @@
 # --------------------------------------------------------------
-# app.py – Streamlit-интерфейс проекта «Dr. House» (роль D)
+# app.py – Streamlit-интерфейс проекта «Dr. House» (роль D), на английском
 #          подключён к настоящему движку через ui/backend.py
 #          Streamlit UI for "Dr. House" (role D), wired to the real engine
 #
@@ -17,7 +17,7 @@ import backend
 # 0️⃣  Настройки страницы
 # --------------------------------------------------------------
 st.set_page_config(
-    page_title="Dr. House | Diagnostický panel",
+    page_title="Dr. House | Diagnostic board",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -201,28 +201,34 @@ st.markdown(
 # 2️⃣  Данные: живой движок через api/store.py (или сервер C по HTTP)
 #     Data: the live engine via api/store.py (or C's server over HTTP)
 # --------------------------------------------------------------
+# Язык интерфейса: английский — как термины в данных; переводчик страницы переводит его лучше всего.
+# UI language: English, like the data terms; page translators handle it best.
+UI_LANG = "en"
+
+
 def L(code):
-    """Словацкое название кода (запасной вариант — английское). / Slovak label (fallback: English)."""
-    return backend.label(code, "sk")
+    """Человеческое название кода. / Display name of a code."""
+    return backend.label(code, UI_LANG)
 
 
-SOURCE_SK = {"exam": "Vyšetrenie", "patient": "Pacient", "pharmacy": "Lekáreň",
-             "lab": "Laboratórium", "ehr": "Zdravotný záznam", "family": "Rodina"}
-OUTCOME_SK = {"no_effect": "Bez účinku", "improved": "Zlepšenie", "partial": "Čiastočný účinok"}
-VERDICT_SK = {"supported": "Potvrdená", "doubtful": "Pochybná", "rejected": "Zamietnutá",
-              "unknown": "Mimo databázy"}
-ADD_BUTTON_SK = {"pharmacy": "Pridať údaje z lekárne", "lab": "Pridať laboratórne výsledky",
-                 "exam": "Pridať výsledky vyšetrenia", "ehr": "Pridať zdravotný záznam"}
+SOURCE_TEXT = {"exam": "Exam", "patient": "Patient", "pharmacy": "Pharmacy",
+               "lab": "Lab", "ehr": "Health record", "family": "Family"}
+OUTCOME_TEXT = {"no_effect": "No effect", "improved": "Improved", "partial": "Partial effect"}
+VERDICT_TEXT = {"supported": "Supported", "doubtful": "Doubtful", "rejected": "Rejected",
+                "unknown": "Not in knowledge base"}
+ADD_BUTTON_TEXT = {"pharmacy": "Add pharmacy records", "lab": "Add lab results",
+                   "exam": "Add exam results", "ehr": "Add health record"}
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
-def source_sk(source):
-    return SOURCE_SK.get(source, source or "Neznámy")
+def source_text(source):
+    return SOURCE_TEXT.get(source, (source or "unknown").capitalize())
 
 
-def date_sk(iso):
-    """"2026-11-10" → "10. 11. 2026"."""
+def date_text(iso):
+    """"2026-11-10" → "10 Nov 2026"."""
     y, m, d = str(iso).split("-")
-    return f"{int(d)}. {int(m)}. {y}"
+    return f"{int(d)} {MONTHS[int(m) - 1]} {y}"
 
 
 def stop_with(message):
@@ -233,16 +239,16 @@ def stop_with(message):
 try:
     CASES = backend.list_cases()
 except backend.BackendError as exc:
-    stop_with(f"Server nie je dostupný: {exc}")
+    stop_with(f"Server is not reachable: {exc}")
 if not CASES:
-    stop_with("V priečinku cases/ nie sú žiadni pacienti.")
+    stop_with("No cases found in cases/.")
 CASE_BY_ID = {c["id"]: c for c in CASES}
 
 
 def case_title(case_id):
     c = CASE_BY_ID[case_id]
     p = c.get("patient") or {}
-    sex = {"F": "žena", "M": "muž"}.get(p.get("sex"), p.get("sex", ""))
+    sex = {"F": "female", "M": "male"}.get(p.get("sex"), p.get("sex", ""))
     number = list(CASE_BY_ID).index(case_id) + 1
     return f"{number:02} · {L(c.get('anchor_diagnosis'))} · {sex}, {p.get('age', '?')}"
 
@@ -253,16 +259,16 @@ def case_title(case_id):
 st.markdown(
     "<div class='brand'><span class='brand-mark' aria-hidden='true'></span>"
     "<span class='brand-name'>Dr. House</span>"
-    "<span class='brand-detail'>ZA PRVOU DIAGNÓZOU</span></div>",
+    "<span class='brand-detail'>BEYOND THE FIRST DIAGNOSIS</span></div>",
     unsafe_allow_html=True,
 )
 
 col_title, col_case = st.columns([2.6, 1.4])
 with col_title:
-    st.markdown("<div class='title'>Každý príznak má svoj dôvod.</div>", unsafe_allow_html=True)
-    st.caption("Prepojte súvislosti. Preverte prvú hypotézu. Sledujte dôkazy.")
+    st.markdown("<div class='title'>Every symptom has a reason.</div>", unsafe_allow_html=True)
+    st.caption("Connect the dots. Challenge the first hypothesis. Follow the evidence.")
 with col_case:
-    case_id = st.selectbox("Vybrať prípad", list(CASE_BY_ID), format_func=case_title,
+    case_id = st.selectbox("Select case", list(CASE_BY_ID), format_func=case_title,
                            key="case_selector")
 
 def on_add(cid, ids):
@@ -299,11 +305,11 @@ for item in data["case"]["hidden_available"]:
 button_cols = st.columns(len(groups) + 1)
 for i, (source, ids) in enumerate(groups.items()):
     with button_cols[i]:
-        text = ADD_BUTTON_SK.get(source, f"Pridať údaje: {source_sk(source)}")
+        text = ADD_BUTTON_TEXT.get(source, f"Add data: {source_text(source)}")
         st.button(text, key="add" if i == 0 else f"add-{source}", on_click=on_add,
                   args=(case_id, ids))
 with button_cols[-1]:
-    st.button("Resetovať", key="reset", on_click=on_reset, args=(case_id,))
+    st.button("Reset", key="reset", on_click=on_reset, args=(case_id,))
 
 case = data["case"]
 result = data["result"]
@@ -324,7 +330,7 @@ def item_label(item_id):
         return str(item_id)
     text = L(item.get("code") or item.get("name"))
     if item.get("normal"):
-        text += " (v norme)"
+        text += " (normal)"
     if "value" in item:
         text += f" · {item['value']} {item.get('unit', '')}".rstrip()
     return text
@@ -338,19 +344,19 @@ board_key = "board-" + "-".join([case_id] + sorted(revealed))
 with st.container(key=board_key):
     # ----------  Фаза / Phase ---------------------------------------
     if revealed:
-        added = ", ".join(sorted({source_sk(BY_ID[i].get("source")) for i in revealed if i in BY_ID}))
+        added = ", ".join(sorted({source_text(BY_ID[i].get("source")) for i in revealed if i in BY_ID}))
         st.markdown(
-            "<div class='phase after'><b>02 / Údaje prepojené</b>"
+            "<div class='phase after'><b>02 / New data linked</b>"
             "<span class='phase-separator'>|</span>"
-            f"<span>Nové údaje ({escape(added)}) dopĺňajú anamnézu. "
-            "Porovnajte poradie hypotéz a nové dôkazy.</span></div>",
+            f"<span>New data ({escape(added)}) completes the history. "
+            "Compare the hypothesis ranking and the new evidence.</span></div>",
             unsafe_allow_html=True,
         )
     else:
-        hint = ("Liečba nepomohla. Ktorá hypotéza dokáže vysvetliť všetky príznaky?"
-                if case.get("treatments") else "Ktorá hypotéza dokáže vysvetliť všetky príznaky?")
+        hint = ("Treatment did not help. Which hypothesis explains all the symptoms?"
+                if case.get("treatments") else "Which hypothesis explains all the symptoms?")
         st.markdown(
-            "<div class='phase'><b>01 / Základné vyšetrenie</b>"
+            "<div class='phase'><b>01 / Initial workup</b>"
             f"<span class='phase-separator'>|</span><span>{escape(hint)}</span></div>",
             unsafe_allow_html=True,
         )
@@ -360,17 +366,17 @@ with st.container(key=board_key):
 
     # ==================== Левая колонка – карта пациента ====================
     with col_left:
-        st.markdown("<div class='section'><span class='section-number'>01</span>Karta pacienta</div>",
+        st.markdown("<div class='section'><span class='section-number'>01</span>Patient</div>",
                     unsafe_allow_html=True)
         patient = case.get("patient") or {}
-        sex = {"F": "Žena", "M": "Muž"}.get(patient.get("sex"), escape(str(patient.get("sex", ""))))
+        sex = {"F": "Female", "M": "Male"}.get(patient.get("sex"), escape(str(patient.get("sex", ""))))
         st.markdown(
             f"""
             <div class='card patient-card'>
                 <div class='patient-avatar'>{escape(str(patient.get('age', '?')))}</div>
                 <div>
-                    <div class='patient-title'>{sex}, {escape(str(patient.get('age', '?')))} rokov</div>
-                    <div class='patient-id'>Modelový pacient · {escape(case['id'])}</div>
+                    <div class='patient-title'>{sex}, {escape(str(patient.get('age', '?')))} years</div>
+                    <div class='patient-id'>Synthetic patient · {escape(case['id'])}</div>
                 </div>
             </div>
             """,
@@ -380,42 +386,42 @@ with st.container(key=board_key):
         def row(item_id, item):
             new = " new" if item_id in revealed else ""
             return (f"<div class='finding{new}'><span class='finding-label'>{escape(item_label(item_id))}</span>"
-                    f"<span class='source'>{escape(source_sk(item.get('source')))}</span></div>")
+                    f"<span class='source'>{escape(source_text(item.get('source')))}</span></div>")
 
-        st.markdown("<div class='subheading'>Symptómy a anamnéza</div>", unsafe_allow_html=True)
+        st.markdown("<div class='subheading'>Symptoms and history</div>", unsafe_allow_html=True)
         st.markdown("".join(row(f["id"], f) for f in case.get("findings", [])), unsafe_allow_html=True)
 
         records = case.get("medications", []) + case.get("exposures", [])
         if records:
-            st.markdown("<div class='subheading'>Lieky a expozície</div>", unsafe_allow_html=True)
+            st.markdown("<div class='subheading'>Medications and exposures</div>", unsafe_allow_html=True)
             st.markdown("".join(row(r.get("id", r["name"]), r) for r in records),
                         unsafe_allow_html=True)
 
         if case.get("treatments"):
-            st.markdown("<div class='subheading'>Doterajšia liečba</div>", unsafe_allow_html=True)
+            st.markdown("<div class='subheading'>Treatment so far</div>", unsafe_allow_html=True)
             for t in case["treatments"]:
-                outcome = OUTCOME_SK.get(t.get("outcome"), t.get("outcome", ""))
+                outcome = OUTCOME_TEXT.get(t.get("outcome"), t.get("outcome", ""))
                 st.markdown(
                     f"<div class='treatment'>{escape(L(t['name']))} "
                     f"<span>· {escape(L(t.get('for')))} · {escape(outcome)}</span></div>",
                     unsafe_allow_html=True,
                 )
 
-        st.markdown("<div class='subheading'>Časová os</div>", unsafe_allow_html=True)
-        events = [(case["symptom_onset"], "Začiatok príznakov", "")]
-        events += [(r["start"], f"{L(r['name'])} · {source_sk(r.get('source'))}",
+        st.markdown("<div class='subheading'>Timeline</div>", unsafe_allow_html=True)
+        events = [(case["symptom_onset"], "Symptom onset", "")]
+        events += [(r["start"], f"{L(r['name'])} · {source_text(r.get('source'))}",
                     " pharmacy" if r.get("id") in revealed else "") for r in records]
         events.sort(key=lambda e: e[0])
         st.markdown(
             "<div class='timeline'>" + "".join(
-                f"<div class='timeline-event{cls}'><span class='timeline-date'>{date_sk(d)}</span>"
+                f"<div class='timeline-event{cls}'><span class='timeline-date'>{date_text(d)}</span>"
                 f"<span>{escape(text)}</span></div>" for d, text, cls in events) + "</div>",
             unsafe_allow_html=True,
         )
 
     # ==================== Центральная колонка – доска гипотез ====================
     with col_center:
-        st.markdown("<div class='section'><span class='section-number'>02</span>Doska hypotéz</div>",
+        st.markdown("<div class='section'><span class='section-number'>02</span>Hypothesis board</div>",
                     unsafe_allow_html=True)
 
         anchor = result.get("anchor")
@@ -425,18 +431,18 @@ with st.container(key=board_key):
             against = [item_label(i) for i in anchor.get("contradicts", [])]
             extra = ""
             if against:
-                extra += f"<div class='anchor-unexplained'>Protirečí: {escape(', '.join(against))}</div>"
+                extra += f"<div class='anchor-unexplained'>Contradicted by: {escape(', '.join(against))}</div>"
             if anchor.get("treatment_failed"):
-                extra += "<div class='anchor-unexplained'>Liečba nepomohla</div>"
+                extra += "<div class='anchor-unexplained'>Treatment had no effect</div>"
             st.markdown(
                 f"""
                 <div class='anchor card {verdict}'>
                     <div class='anchor-top'>
-                        <span class='anchor-caption'>Východisková diagnóza</span>
-                        <span class='anchor-status'>{VERDICT_SK.get(verdict, verdict)}</span>
+                        <span class='anchor-caption'>Initial diagnosis</span>
+                        <span class='anchor-status'>{VERDICT_TEXT.get(verdict, verdict)}</span>
                     </div>
                     <div class='anchor-name'>{escape(L(anchor["disease"]))}</div>
-                    <div class='anchor-unexplained'>Nevysvetľuje: {escape(', '.join(problems)) or '—'}</div>
+                    <div class='anchor-unexplained'>Does not explain: {escape(', '.join(problems)) or '—'}</div>
                     {extra}
                 </div>
                 """,
@@ -445,16 +451,16 @@ with st.container(key=board_key):
 
         st.markdown(
             "<div class='legend'>"
-            "<span><i style='background:#408660'></i>Vysvetľuje</span>"
-            "<span><i style='background:#bc725b'></i>Protirečí</span>"
-            "<span><i style='background:#94a4ad'></i>Nevysvetľuje</span>"
-            "<span>Skóre hypotézy (%)</span>"
+            "<span><i style='background:#408660'></i>Explains</span>"
+            "<span><i style='background:#bc725b'></i>Contradicts</span>"
+            "<span><i style='background:#94a4ad'></i>Not explained</span>"
+            "<span>Hypothesis score (%)</span>"
             "</div>",
             unsafe_allow_html=True,
         )
 
         if not result["hypotheses"]:
-            st.markdown("<div class='card'>Žiadnu hypotézu z databázy nebolo možné ohodnotiť.</div>",
+            st.markdown("<div class='card'>No hypothesis from the knowledge base could be scored.</div>",
                         unsafe_allow_html=True)
 
         def hypo_card(idx, hypo):
@@ -464,11 +470,11 @@ with st.container(key=board_key):
                              for i in hypo["contradicts"])
             chips += "".join(f"<span class='chip unexplained'>· {escape(item_label(i))}</span>"
                              for i in hypo["unexplained"])
-            badge = ("<span class='badge missing'>Príčina nenájdená</span>"
+            badge = ("<span class='badge missing'>Cause not found</span>"
                      if hypo.get("missing_exposure") else "")
             score_pct = round(hypo["score"] * 100)
             prev = previous.get(hypo["disease"])
-            prev_html = (f"<div class='previous-score'>Pred doplnením údajov: {round(prev * 100)} %</div>"
+            prev_html = (f"<div class='previous-score'>Before new data: {round(prev * 100)} %</div>"
                          if prev is not None else "")
             st.markdown(
                 f"""
@@ -493,18 +499,18 @@ with st.container(key=board_key):
             hypo_card(idx, hypo)
         rest = result["hypotheses"][TOP_N:]
         if rest:
-            with st.expander(f"Ďalšie hypotézy ({len(rest)})"):
+            with st.expander(f"More hypotheses ({len(rest)})"):
                 for idx, hypo in enumerate(rest, start=TOP_N + 1):
                     hypo_card(idx, hypo)
 
         if result.get("unscored"):
             names = ", ".join(L(u["disease"]) for u in result["unscored"])
-            st.markdown(f"<div class='unscored'>Navrhnuté, ale mimo databázy: {escape(names)}</div>",
+            st.markdown(f"<div class='unscored'>Suggested, but not in the knowledge base: {escape(names)}</div>",
                         unsafe_allow_html=True)
 
     # ==================== Правая колонка – цепочка доказательств ====================
     with col_right:
-        st.markdown("<div class='section'><span class='section-number'>03</span>Reťazec dôkazov</div>",
+        st.markdown("<div class='section'><span class='section-number'>03</span>Evidence chain</div>",
                     unsafe_allow_html=True)
 
         if data.get("explanation_text"):
@@ -522,7 +528,7 @@ with st.container(key=board_key):
 
         for cf in result.get("conflicts", []):
             st.markdown(
-                f"<div class='card conflict'><b>Rozpor v údajoch</b><br>{escape(cf['note'])}"
+                f"<div class='card conflict'><b>Conflicting data</b><br>{escape(cf['note'])}"
                 f"<br><span class='reason'>{escape(cf['effect'])}</span></div>",
                 unsafe_allow_html=True,
             )
@@ -530,9 +536,9 @@ with st.container(key=board_key):
         nxt = result.get("next_best_test")
         if nxt:
             title = (L("medication_records") if nxt["kind"] == "records"
-                     else f"Overiť: {L(nxt['code'])}")
+                     else f"Check: {L(nxt['code'])}")
             st.markdown(
-                f"<div class='card next-step'><b>Čo overiť ďalej</b><br>{escape(title)}"
+                f"<div class='card next-step'><b>What to check next</b><br>{escape(title)}"
                 f"<br><span class='reason'>{escape(nxt.get('reason', ''))}</span></div>",
                 unsafe_allow_html=True,
             )
@@ -540,12 +546,12 @@ with st.container(key=board_key):
         warnings = data.get("warnings", {})
         unknown = warnings.get("unknown_codes", []) + warnings.get("unknown_exposures", [])
         if unknown:
-            st.markdown(f"<div class='unscored'>Neznáme kódy (nie sú v databáze): "
+            st.markdown(f"<div class='unscored'>Unknown codes (not in the knowledge base): "
                         f"{escape(', '.join(unknown))}</div>", unsafe_allow_html=True)
 
-source_note = ("engine (priamo)" if backend.MODE == "direct" else f"server {backend.API_URL}")
+source_note = ("engine (direct)" if backend.MODE == "direct" else f"server {backend.API_URL}")
 st.markdown(
-    f"<div class='footer'><span>Podpora rozhodovania lekára · nie je zdravotníckou pomôckou · "
-    f"syntetické údaje</span><span>Zdroj dát: {escape(source_note)}</span></div>",
+    f"<div class='footer'><span>Clinical decision support · not a medical device · "
+    f"synthetic data</span><span>Data source: {escape(source_note)}</span></div>",
     unsafe_allow_html=True,
 )
