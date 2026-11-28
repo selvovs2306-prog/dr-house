@@ -41,7 +41,10 @@ def _finding_errors(where, f):
     """Ошибки одной находки. / Errors of one finding."""
     errors = [f"{where}: missing '{key}'" for key in FINDING_FIELDS if key not in f]
     if "type" in f and f["type"] not in FINDING_TYPES:
-        errors.append(f"{where}: type must be one of {list(FINDING_TYPES)}, got {f['type']!r}")
+        errors.append(f"{where}: type must be one of {list(FINDING_TYPES)}, got {f['type']!r} "
+                      "(exam findings like mydriasis are 'sign')")
+    if "present" in f and not isinstance(f["present"], bool):
+        errors.append(f"{where}: present must be true or false, got {f['present']!r}")
     rel = f.get("reliability")
     if "reliability" in f and (not isinstance(rel, (int, float)) or not 0 <= rel <= 1):
         errors.append(f"{where}: reliability must be a number in 0..1, got {rel!r}")
@@ -103,7 +106,21 @@ def validate_kb(kb):
             errors.append(f"drugs.{name}: missing 'causes'")
         for cause in d.get("causes", []):
             errors += _validate_cause(name, cause, kb["diseases"])
+        if "window" in d:
+            errors += _validate_window(name, d["window"])
     return errors
+
+
+def _validate_window(drug, window):
+    """Проверить окно лекарства {"min_days", "max_days"}. / Validate a drug-level window."""
+    if not isinstance(window, dict):
+        return [f"drugs.{drug}: window must be an object with min_days / max_days"]
+    lo, hi = window.get("min_days", 0), window.get("max_days", 0)
+    if not isinstance(lo, int) or (hi is not None and not isinstance(hi, int)):
+        return [f"drugs.{drug}: window min_days/max_days must be integers (max_days may be null)"]
+    if hi is not None and lo > hi:
+        return [f"drugs.{drug}: window min_days > max_days"]
+    return []
 
 
 def _validate_cause(drug, cause, diseases):
@@ -174,11 +191,24 @@ def public_case(case):
 
 
 def load_kb(kb_dir):
-    """Прочитать kb/diseases.json и kb/drugs.json. / Read kb/diseases.json and kb/drugs.json."""
+    """Прочитать kb/diseases.json, kb/drugs.json и (если есть) kb/exposures.json.
+    Read kb/diseases.json, kb/drugs.json and (if present) kb/exposures.json.
+
+    Лекарства и не-лекарственные воздействия для движка одно и то же: оба попадают
+    в kb["drugs"]. Одинаковые имена в двух файлах — ошибка.
+    Drugs and non-drug exposures are the same to the engine: both go into kb["drugs"].
+    The same name in both files is an error.
+    """
     kb_dir = Path(kb_dir)
+    drugs = _strip_meta(_read_json(kb_dir / "drugs.json"))
+    exposures_path = kb_dir / "exposures.json"
+    exposures = _strip_meta(_read_json(exposures_path)) if exposures_path.exists() else {}
+    both = sorted(set(drugs) & set(exposures))
+    if both:
+        raise ValidationError(f"{kb_dir}: names in both drugs.json and exposures.json: {both}")
     kb = {
         "diseases": _strip_meta(_read_json(kb_dir / "diseases.json")),
-        "drugs": _strip_meta(_read_json(kb_dir / "drugs.json")),
+        "drugs": {**drugs, **exposures},
     }
     errors = validate_kb(kb)
     if errors:

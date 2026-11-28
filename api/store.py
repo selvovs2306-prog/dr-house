@@ -48,10 +48,13 @@ def _current(case_id):
 
 
 def list_cases():
-    """Пациенты для выбора в интерфейсе. / Cases for the UI selector."""
+    """Пациенты для выбора в интерфейсе: сначала демо (со скрытыми данными), потом по имени.
+    Cases for the UI selector: demo cases (with hidden data) first, then by name.
+    """
+    ordered = sorted(BASE.values(), key=lambda c: (not c["hidden_findings"], c["id"]))
     return [{"id": c["id"], "anchor_diagnosis": c.get("anchor_diagnosis"),
              "anchor_label": label(c.get("anchor_diagnosis")), "patient": c.get("patient", {}),
-             "has_hidden": bool(c["hidden_findings"])} for c in BASE.values()]
+             "has_hidden": bool(c["hidden_findings"])} for c in ordered]
 
 
 def _public(case, revealed=()):

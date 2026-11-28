@@ -88,3 +88,31 @@ def test_reveal_hidden_exposure_goes_to_exposures():
     revealed = reveal_hidden(case)
     assert [e["id"] for e in revealed["exposures"]] == ["e1"]
     assert revealed["medications"] == [] and revealed["findings"] == []
+
+
+def test_load_kb_merges_exposures_file(tmp_path):
+    import json as _json
+    disease = {"prior": "common", "requires_exposure": True, "typical": [], "against": [], "confirm": []}
+    (tmp_path / "diseases.json").write_text(_json.dumps({"copd": disease}))
+    (tmp_path / "drugs.json").write_text(_json.dumps({"x": {"causes": ["copd"], "window": {"min_days": 1, "max_days": 2}}}))
+    (tmp_path / "exposures.json").write_text(_json.dumps({"smoking": {"causes": ["copd"], "window": {"min_days": 0, "max_days": None}}}))
+    from engine.loader import load_kb as _load_kb
+    assert sorted(_load_kb(tmp_path)["drugs"]) == ["smoking", "x"]
+    (tmp_path / "exposures.json").write_text(_json.dumps({"x": {"causes": ["copd"]}}))
+    with pytest.raises(ValidationError, match="both drugs.json and exposures.json"):
+        _load_kb(tmp_path)
+
+
+def test_validate_kb_window_errors():
+    disease = {"prior": "common", "requires_exposure": False, "typical": [], "against": [], "confirm": []}
+    kb = {"diseases": {"d": disease}, "drugs": {"x": {"causes": ["d"], "window": {"min_days": 5, "max_days": 1}},
+                                                  "y": {"causes": ["d"], "window": "7"}}}
+    errors = validate_kb(kb)
+    assert any("drugs.x" in e and "min_days > max_days" in e for e in errors)
+    assert any("drugs.y" in e for e in errors)
+
+
+def test_validate_case_present_must_be_bool():
+    case = {"id": "x", "symptom_onset": "2026-01-01", "findings": [
+        {"id": "f1", "type": "sign", "code": "miosis", "source": "exam", "reliability": 0.9, "present": "no"}]}
+    assert any("present must be true or false" in e for e in validate_case(case))

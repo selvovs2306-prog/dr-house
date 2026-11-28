@@ -90,3 +90,23 @@ def test_case_exposures_merges_medications_and_exposures():
     case = {"medications": [{"name": "a"}], "exposures": [{"name": "cigarette_smoking"}]}
     assert [r["name"] for r in case_exposures(case)] == ["a", "cigarette_smoking"]
     assert case_exposures({}) == []
+
+
+def test_drug_level_window_and_priority():
+    drug = {"causes": ["ckd", {"disease": "htn", "max_days": 10}], "window": {"min_days": 14, "max_days": 60}}
+    assert cause_windows(drug) == [("ckd", 14, 60), ("htn", 14, 10)]
+    open_drug = {"causes": ["copd"], "window": {"min_days": 0, "max_days": None}}
+    assert cause_windows(open_drug) == [("copd", 0, None)]
+
+
+def test_find_exposures_dedupes_same_record():
+    rec = {"id": "m1", "name": "atropine_eye_drops", "start": "2026-11-10", "source": "pharmacy"}
+    dup = dict(rec, id="e1")
+    assert [e["id"] for e in find_exposures([rec, dup], ONSET, DRUGS)] == ["m1"]
+
+
+def test_absent_finding_helpers():
+    from engine.findings import is_absent
+    f = {"type": "sign", "code": "diaphoresis", "present": False}
+    assert is_absent(f) and not is_abnormal(f)
+    assert describe(f) == "no diaphoresis"

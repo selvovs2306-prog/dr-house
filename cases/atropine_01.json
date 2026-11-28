@@ -2,19 +2,76 @@
   "id": "atropine_01",
   "anchor_diagnosis": "viral_infection",
   "ground_truth": "anticholinergic_toxicity",
-  "patient": {"age": 68, "sex": "F"},
+  "patient": {
+    "age": 68,
+    "sex": "F"
+  },
   "symptom_onset": "2026-11-12",
   "findings": [
-    {"id": "f1", "type": "symptom", "code": "tachycardia",      "source": "exam",    "reliability": 0.9},
-    {"id": "f2", "type": "symptom", "code": "blurred_vision",   "source": "patient", "reliability": 0.7},
-    {"id": "f3", "type": "symptom", "code": "fever",            "value": 37.9, "unit": "C", "source": "exam", "reliability": 0.9},
-    {"id": "f4", "type": "symptom", "code": "dry_flushed_skin", "source": "exam",    "reliability": 0.9},
-    {"id": "f5", "type": "symptom", "code": "confusion",        "source": "exam",    "reliability": 0.85},
-    {"id": "f6", "type": "history", "code": "denies_new_medications", "source": "patient", "reliability": 0.6}
-  ],
-  "medications": [
     {
-      "id": "m001",
+      "id": "f1",
+      "type": "symptom",
+      "code": "tachycardia",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "blurred_vision",
+      "source": "patient",
+      "reliability": 0.7
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "fever",
+      "value": 37.9,
+      "unit": "C",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "dry_flushed_skin",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "confusion",
+      "source": "exam",
+      "reliability": 0.85
+    },
+    {
+      "id": "f6",
+      "type": "history",
+      "code": "denies_new_medications",
+      "source": "patient",
+      "reliability": 0.6
+    }
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {
+      "for": "viral_infection",
+      "name": "symptomatic",
+      "outcome": "no_effect",
+      "date": "2026-11-12"
+    },
+    {
+      "for": "arrhythmia",
+      "name": "rate_control",
+      "outcome": "no_effect",
+      "date": "2026-11-12"
+    }
+  ],
+  "hidden_findings": [
+    {
+      "id": "m1",
       "type": "medication",
       "name": "atropine_eye_drops",
       "start": "2026-11-10",
@@ -24,13 +81,5 @@
       "source": "pharmacy",
       "reliability": 0.95
     }
-  ],
-  "exposures": [
-    {"id":"e001","type":"exposure","name":"atropine_eye_drops","start":"2026-11-10","source":"pharmacy","reliability":0.95}
-  ],
-  "treatments": [
-    {"for": "viral_infection", "name": "symptomatic",   "outcome": "no_effect", "date":"2026-11-12"},
-    {"for": "arrhythmia",      "name": "rate_control", "outcome": "no_effect", "date":"2026-11-12"}
-  ],
-  "hidden_findings": []
+  ]
 }

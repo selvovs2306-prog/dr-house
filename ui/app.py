@@ -329,6 +329,9 @@ def item_label(item_id):
     if item is None:
         return str(item_id)
     text = L(item.get("code") or item.get("name"))
+    if item.get("present") is False:
+        # Признак проверен и его нет. / The sign was checked and is absent.
+        return f"No {text[:1].lower()}{text[1:]}"
     if item.get("normal"):
         text += " (normal)"
     if "value" in item:

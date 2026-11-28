@@ -8,7 +8,6 @@
       "max_days": 4
     }
   },
-
   "diphenhydramine": {
     "causes": [
       "anticholinergic_toxicity",
@@ -19,7 +18,6 @@
       "max_days": 7
     }
   },
-
   "tricyclic_antidepressant": {
     "causes": [
       "anticholinergic_toxicity",
@@ -30,7 +28,6 @@
       "max_days": 7
     }
   },
-
   "scopolamine": {
     "causes": [
       "anticholinergic_toxicity"
@@ -40,7 +37,6 @@
       "max_days": 7
     }
   },
-
   "lisinopril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -50,7 +46,6 @@
       "max_days": 30
     }
   },
-
   "enalapril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -60,7 +55,6 @@
       "max_days": 30
     }
   },
-
   "captopril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -70,7 +64,6 @@
       "max_days": 30
     }
   },
-
   "ibuprofen": {
     "causes": [
       "chronic_kidney_disease",
@@ -81,7 +74,6 @@
       "max_days": 60
     }
   },
-
   "pseudoephedrine": {
     "causes": [
       "hypertension"
@@ -91,7 +83,6 @@
       "max_days": 7
     }
   },
-
   "prednisone": {
     "causes": [
       "hypertension",
@@ -102,7 +93,6 @@
       "max_days": 365
     }
   },
-
   "oral_contraceptives": {
     "causes": [
       "hypertension"
@@ -112,7 +102,6 @@
       "max_days": 365
     }
   },
-
   "azithromycin": {
     "causes": [
       "arrhythmia"
@@ -120,26 +109,6 @@
     "window": {
       "min_days": 1,
       "max_days": 7
-    }
-  },
-
-  "cigarette_smoking": {
-    "causes": [
-      "chronic_obstructive_pulmonary_disease"
-    ],
-    "window": {
-      "min_days": 0,
-      "max_days": 0
-    }
-  },
-
-  "occupational_dust_exposure": {
-    "causes": [
-      "chronic_obstructive_pulmonary_disease"
-    ],
-    "window": {
-      "min_days": 0,
-      "max_days": 0
     }
   }
 }

@@ -38,6 +38,7 @@ def test_list_cases_hides_blind_and_answers():
     cases = store.list_cases()
     ids = [c["id"] for c in cases]
     assert "atropine_01" in ids and not any(i.startswith("blind_") for i in ids)
+    assert cases[0]["has_hidden"]  # демо-пациент первым / a demo case comes first
     assert all("ground_truth" not in c for c in cases)
 
 
@@ -60,10 +61,10 @@ def test_board_before_and_after_pharmacy():
 
 
 def test_add_finding_all_repeat_and_reset():
-    data = store.add_finding("atropine_02")
-    assert data["case"]["revealed"] == ["m1", "m2", "m3"]
-    assert store.add_finding("atropine_02", ["m1"])["case"]["revealed"] == ["m1", "m2", "m3"]
-    assert store.reset("atropine_02")["case"]["revealed"] == []
+    data = store.add_finding("atropine_01")  # None — раскрыть всё / reveal all
+    assert data["case"]["revealed"] == ["m1"]
+    assert store.add_finding("atropine_01", ["m1"])["case"]["revealed"] == ["m1"]
+    assert store.reset("atropine_01")["case"]["revealed"] == []
 
 
 def test_not_found_errors():

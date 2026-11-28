@@ -6,7 +6,7 @@ import math
 from dataclasses import dataclass, field
 
 from engine.findings import (NORMAL_PREFIX, base_code, describe, effective_reliability,
-                             is_abnormal, is_normal)
+                             is_abnormal, is_absent, is_normal)
 from engine.temporal import exposures_for
 
 
@@ -20,6 +20,7 @@ class Weights:
     gamma: float = 1.5      # бонус за экспозицию / exposure bonus
     delta: float = 1.0      # штраф за неэффективное лечение / failed treatment penalty
     epsilon: float = 1.5    # штраф: нужна экспозиция, а её нет / missing required exposure
+    zeta: float = 0.5       # вес отсутствующего признака / weight of an absent sign
     prior: dict = field(default_factory=lambda: {"common": 0.5, "uncommon": 0.25, "rare": 0.0})
     # Насколько гипотеза без найденной причины ниже лучшей «обычной».
     # How far below the best regular hypothesis a cause-less one is capped.
@@ -58,6 +59,10 @@ def match_findings(kb_entry, findings):
     нормальный результат, записанный в against как "normal_<code>".
     Contradicts: a code in against; a normal result of a confirm test;
     a normal result listed in against as "normal_<code>".
+    Отсутствующий признак ("present": false): если болезнь его ожидает (typical / confirm) —
+    противоречит; если болезнь предсказывает его отсутствие (against) — объясняет.
+    An absent sign ("present": false): contradicts a disease that expects it (typical /
+    confirm); is explained by a disease that predicts its absence (against).
     Противоречащая находка не считается ещё и необъяснённой (без двойного штрафа).
     A contradicting finding is not also counted as unexplained (no double penalty).
     """
@@ -66,6 +71,14 @@ def match_findings(kb_entry, findings):
     explains, contradicts = [], []
     for f in findings:
         if "code" not in f:
+            continue
+        if is_absent(f):
+            if f["code"].startswith(NORMAL_PREFIX):
+                continue  # «нормы нет» = отклонение, уже сказано самим анализом / redundant
+            if f["code"] in against:
+                explains.append(f)
+            elif f["code"] in explain_codes:
+                contradicts.append(f)
             continue
         if is_normal(f):
             code = base_code(f)
@@ -78,6 +91,26 @@ def match_findings(kb_entry, findings):
     used = {f["id"] for f in explains + contradicts}
     unexplained = [f for f in findings if is_abnormal(f) and f["id"] not in used]
     return explains, contradicts, unexplained
+
+
+def evidence_weight(finding, kb_entry, role, weights=DEFAULT_WEIGHTS):
+    """Вес находки в балле. role: "explains" или "contradicts".
+    A finding's weight in the score. role: "explains" or "contradicts".
+
+    Отсутствующий признак слабее присутствующего (zeta), кроме отсутствия
+    подтверждающего признака из confirm (beta).
+    An absent sign is weaker than a present one (zeta), except a missing confirm sign (beta).
+    """
+    if not is_absent(finding):
+        return 1.0 if role == "explains" else weights.beta
+    if role == "explains":
+        return weights.zeta
+    return weights.beta if finding["code"] in kb_entry["confirm"] else weights.zeta
+
+
+def _weighted_sum(findings, kb_entry, role, multipliers, weights):
+    return sum(evidence_weight(f, kb_entry, role, weights) * effective_reliability(f, multipliers)
+               for f in findings)
 
 
 def failed_treatments(disease, treatments):
@@ -97,9 +130,9 @@ def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
     n_abnormal = sum(1 for f in findings if is_abnormal(f))
     chain = []
 
-    raw = _rel_sum(explains, multipliers)
+    raw = _weighted_sum(explains, kb_entry, "explains", multipliers, weights)
     raw -= weights.alpha * _rel_sum(unexplained, multipliers)
-    raw -= weights.beta * _rel_sum(contradicts, multipliers)
+    raw -= _weighted_sum(contradicts, kb_entry, "contradicts", multipliers, weights)
 
     for e in own_exposures:
         chain.append(

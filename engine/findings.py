@@ -17,6 +17,13 @@ def is_normal(finding):
     return bool(finding.get("normal")) or finding.get("code", "").startswith(NORMAL_PREFIX)
 
 
+def is_absent(finding):
+    """Признак проверен и его НЕТ: "present": false («нет потливости»).
+    The sign was checked and is ABSENT: "present": false ("no sweating").
+    """
+    return finding.get("present") is False
+
+
 def base_code(finding):
     """Код без префикса normal_: "normal_hba1c" → "hba1c".
     Code without the normal_ prefix: "normal_hba1c" → "hba1c".
@@ -31,7 +38,8 @@ def is_abnormal(finding):
 
     Нормальный результат — не отклонение. / A normal result is not an abnormality.
     """
-    return finding.get("type") in ABNORMAL_TYPES and not is_normal(finding)
+    return (finding.get("type") in ABNORMAL_TYPES and not is_normal(finding)
+            and not is_absent(finding))
 
 
 def abnormal_findings(findings):
@@ -66,6 +74,8 @@ def describe(finding):
     Short finding label for evidence_chain: code and value.
     """
     label = finding["code"]
+    if is_absent(finding):
+        return f"no {label}"
     if "value" in finding:
         label += f" {finding['value']}{finding.get('unit', '')}"
     if finding.get("normal") and not label.startswith(NORMAL_PREFIX):

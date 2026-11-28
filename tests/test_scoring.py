@@ -127,3 +127,37 @@ def test_softmax_and_rank():
                                     (7300, "about 20 years")])
 def test_days_text(n, text):
     assert days_text(n) == text
+
+
+# --- отсутствующие признаки ("present": false) / absent signs -------------------
+
+def test_absent_expected_sign_contradicts_weakly():
+    entry = _entry(typical=["fever"])
+    absent = _f("a", "fever", 1.0, present=False)
+    ex, con, unex = match_findings(entry, [absent])
+    assert ex == [] and [f["id"] for f in con] == ["a"] and unex == []
+    h = score_hypothesis("h", entry, {"findings": [absent], "treatments": []}, [], ONSET, {})
+    assert h["raw"] == pytest.approx(-Weights().zeta)
+    assert any("no fever" in line for line in h["evidence_chain"])
+
+
+def test_absent_confirm_sign_contradicts_strongly():
+    entry = _confirm_entry(confirm=["mydriasis"])
+    absent = _f("a", "mydriasis", 1.0, ftype="sign", present=False)
+    h = score_hypothesis("h", entry, {"findings": [absent], "treatments": []}, [], ONSET, {})
+    assert h["raw"] == pytest.approx(-Weights().beta)
+
+
+def test_absent_against_sign_is_explained():
+    entry = _entry(against=["diaphoresis"])
+    absent = _f("a", "diaphoresis", 1.0, ftype="sign", present=False)
+    ex, con, _ = match_findings(entry, [absent])
+    assert [f["id"] for f in ex] == ["a"] and con == []
+    h = score_hypothesis("h", entry, {"findings": [absent], "treatments": []}, [], ONSET, {})
+    assert h["raw"] == pytest.approx(Weights().zeta)
+
+
+def test_absent_normal_code_is_ignored():
+    entry = _entry(against=["normal_egfr"])
+    ex, con, unex = match_findings(entry, [_f("a", "normal_egfr", ftype="sign", present=False)])
+    assert ex == con == unex == []

@@ -1,0 +1,95 @@
+{
+  "id": "steroid_diabetes_01",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "type_2_diabetes_mellitus",
+  "patient": {
+    "age": 62,
+    "sex": "F"
+  },
+  "symptom_onset": "2026-09-10",
+  "findings": [
+    {
+      "id": "f1",
+      "type": "symptom",
+      "code": "polyuria",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "polydipsia",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "fatigue",
+      "source": "patient",
+      "reliability": 0.85
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "blurred_vision",
+      "source": "patient",
+      "reliability": 0.8
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "slow_wound_healing",
+      "source": "exam",
+      "reliability": 0.85
+    },
+    {
+      "id": "f6",
+      "type": "history",
+      "code": "family_history_diabetes",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f7",
+      "type": "lab",
+      "code": "hba1c",
+      "value": 8.1,
+      "unit": "%",
+      "source": "lab",
+      "reliability": 0.99
+    },
+    {
+      "id": "f8",
+      "type": "lab",
+      "code": "fasting_glucose",
+      "value": 168,
+      "unit": "mg/dL",
+      "source": "lab",
+      "reliability": 0.99
+    }
+  ],
+  "medications": [
+    {
+      "id": "m001",
+      "type": "medication",
+      "name": "prednisone",
+      "start": "2026-03-01",
+      "dose": "unknown",
+      "route": "oral",
+      "frequency": "daily",
+      "source": "ehr",
+      "reliability": 0.9
+    }
+  ],
+  "exposures": [],
+  "treatments": [
+    {
+      "for": "viral_infection",
+      "name": "symptomatic",
+      "outcome": "no_effect",
+      "date": "2026-09-10"
+    }
+  ],
+  "hidden_findings": []
+}

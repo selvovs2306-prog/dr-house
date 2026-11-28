@@ -1,0 +1,91 @@
+{
+  "id": "copd_01",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "chronic_obstructive_pulmonary_disease",
+  "patient": {
+    "age": 67,
+    "sex": "M"
+  },
+  "symptom_onset": "2026-08-15",
+  "findings": [
+    {
+      "id": "f1",
+      "type": "symptom",
+      "code": "chronic_cough",
+      "source": "patient",
+      "reliability": 0.95
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "sputum_production",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "exertional_dyspnea",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "wheezing",
+      "source": "exam",
+      "reliability": 0.85
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "reduced_exercise_tolerance",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f6",
+      "type": "history",
+      "code": "long_term_smoking_history",
+      "source": "patient",
+      "reliability": 0.95
+    },
+    {
+      "id": "f7",
+      "type": "lab",
+      "code": "postbronchodilator_spirometry",
+      "value": "FEV1/FVC 0.62",
+      "unit": "ratio",
+      "source": "lab",
+      "reliability": 0.99
+    },
+    {
+      "id": "f9",
+      "type": "symptom",
+      "code": "fever",
+      "present": false,
+      "source": "exam",
+      "reliability": 0.95
+    }
+  ],
+  "medications": [],
+  "exposures": [
+    {
+      "id": "e001",
+      "type": "exposure",
+      "name": "cigarette_smoking",
+      "start": "1998-01-01",
+      "source": "patient",
+      "reliability": 0.95
+    }
+  ],
+  "treatments": [
+    {
+      "for": "viral_infection",
+      "name": "symptomatic",
+      "outcome": "no_effect",
+      "date": "2026-08-15"
+    }
+  ],
+  "hidden_findings": []
+}

@@ -1,13 +1,17 @@
 """Поиск экспозиций (лекарства и другие воздействия) во временном окне до онсета.
 Finding exposures (medications and other exposures) in a time window before onset.
 
-Окно задаётся для каждой пары «лекарство → болезнь» в kb/drugs.json:
-The window is set per "drug → disease" pair in kb/drugs.json:
+Окно задаётся в kb/drugs.json (и kb/exposures.json) тремя способами:
+The window is set in kb/drugs.json (and kb/exposures.json) in three ways:
 
     "causes": ["anticholinergic_toxicity"]                      # окно по умолчанию / default window
+    "causes": ["x"], "window": {"min_days": 14, "max_days": 60} # окно лекарства / drug-level window
     "causes": [{"disease": "ace_inhibitor_cough",
-                "min_days": 0, "max_days": 180}]                # своё окно / own window
-    "causes": [{"disease": "copd", "min_days": 3650, "max_days": null}]  # без верхней границы / no upper bound
+                "min_days": 0, "max_days": 180}]                # окно пары / per-pair window
+    "max_days": null                                            # без верхней границы / no upper bound
+
+Приоритет: окно пары > окно лекарства > окно по умолчанию.
+Priority: per-pair window > drug-level window > default window.
 """
 
 from datetime import date
@@ -35,16 +39,21 @@ def cause_windows(drug):
     """Список (болезнь, min_days, max_days) из поля causes лекарства.
     List of (disease, min_days, max_days) from a drug's causes field.
 
-    Строка — окно по умолчанию; объект — своё окно (пропущенные границы — по умолчанию).
-    A string uses the default window; an object sets its own (missing bounds use defaults).
+    Строка берёт окно лекарства ("window"), а если его нет — окно по умолчанию;
+    объект задаёт своё окно (пропущенные границы — из окна лекарства / по умолчанию).
+    A string uses the drug-level "window", else the default; an object sets its own
+    (missing bounds come from the drug-level window / the default).
     """
+    base = drug.get("window") or {}
+    lo_default = base.get("min_days", WINDOW_MIN_DAYS)
+    hi_default = base["max_days"] if "max_days" in base else WINDOW_MAX_DAYS
     out = []
     for cause in drug["causes"]:
         if isinstance(cause, str):
-            out.append((cause, WINDOW_MIN_DAYS, WINDOW_MAX_DAYS))
+            out.append((cause, lo_default, hi_default))
         else:
-            out.append((cause["disease"], cause.get("min_days", WINDOW_MIN_DAYS),
-                        cause.get("max_days", WINDOW_MAX_DAYS)))
+            out.append((cause["disease"], cause.get("min_days", lo_default),
+                        cause["max_days"] if "max_days" in cause else hi_default))
     return out
 
 
@@ -64,11 +73,14 @@ def find_exposures(records, onset, drugs_kb):
     Returns a list of dicts: id, name, start, source, days_before, causes.
     causes holds only diseases whose window contains the start date.
     """
-    out = []
+    out, seen = [], set()
     for rec in records:
         drug = drugs_kb.get(rec["name"])
-        if drug is None:
+        # Одна и та же запись в medications и exposures считается один раз.
+        # The same record in both medications and exposures counts once.
+        if drug is None or (rec["name"], rec["start"]) in seen:
             continue
+        seen.add((rec["name"], rec["start"]))
         causes = [d for d, lo, hi in cause_windows(drug) if in_window(rec["start"], onset, lo, hi)]
         if not causes:
             continue

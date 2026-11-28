@@ -1,0 +1,116 @@
+{
+  "id": "diphenhydramine_01",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "anticholinergic_toxicity",
+  "patient": {
+    "age": 72,
+    "sex": "M"
+  },
+  "symptom_onset": "2026-11-25",
+  "findings": [
+    {
+      "id": "f1",
+      "type": "symptom",
+      "code": "tachycardia",
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "confusion",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "blurred_vision",
+      "source": "patient",
+      "reliability": 0.8
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "dry_mouth",
+      "source": "patient",
+      "reliability": 0.9
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "fever",
+      "value": 38.1,
+      "unit": "C",
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "f6",
+      "type": "symptom",
+      "code": "agitation",
+      "source": "exam",
+      "reliability": 0.85
+    },
+    {
+      "id": "f7",
+      "type": "sign",
+      "code": "mydriasis",
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "f8",
+      "type": "sign",
+      "code": "urinary_retention",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f9",
+      "type": "sign",
+      "code": "diaphoresis",
+      "present": false,
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f10",
+      "type": "sign",
+      "code": "miosis",
+      "present": false,
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f11",
+      "type": "history",
+      "code": "recent_sleep_medication_use",
+      "source": "patient",
+      "reliability": 0.7
+    }
+  ],
+  "medications": [
+    {
+      "id": "m001",
+      "type": "medication",
+      "name": "diphenhydramine",
+      "start": "2026-11-24",
+      "dose": "unknown",
+      "route": "oral",
+      "frequency": "nightly",
+      "source": "patient",
+      "reliability": 0.75
+    }
+  ],
+  "exposures": [],
+  "treatments": [
+    {
+      "for": "viral_infection",
+      "name": "symptomatic",
+      "outcome": "no_effect",
+      "date": "2026-11-25"
+    }
+  ],
+  "hidden_findings": []
+}

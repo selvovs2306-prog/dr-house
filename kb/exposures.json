@@ -1,0 +1,21 @@
+{
+  "_note": "Non-drug exposures (smoking, dust, ...). Same format as drugs.json. max_days null = no upper bound (chronic exposure); min_days: role A may refine from sources.",
+  "cigarette_smoking": {
+    "causes": [
+      "chronic_obstructive_pulmonary_disease"
+    ],
+    "window": {
+      "min_days": 0,
+      "max_days": null
+    }
+  },
+  "occupational_dust_exposure": {
+    "causes": [
+      "chronic_obstructive_pulmonary_disease"
+    ],
+    "window": {
+      "min_days": 0,
+      "max_days": null
+    }
+  }
+}

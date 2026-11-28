@@ -1,0 +1,97 @@
+{
+  "id": "ckd_02",
+  "anchor_diagnosis": "hypertension",
+  "ground_truth": "chronic_kidney_disease",
+  "patient": {
+    "age": 70,
+    "sex": "M"
+  },
+  "symptom_onset": "2026-10-15",
+  "findings": [
+    {
+      "id": "f1",
+      "type": "symptom",
+      "code": "leg_edema",
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "fatigue",
+      "source": "patient",
+      "reliability": 0.85
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "nocturia",
+      "source": "patient",
+      "reliability": 0.85
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "foamy_urine",
+      "source": "patient",
+      "reliability": 0.7
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "elevated_bp",
+      "value": "158/96",
+      "unit": "mmHg",
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "f6",
+      "type": "symptom",
+      "code": "nausea",
+      "source": "patient",
+      "reliability": 0.65
+    },
+    {
+      "id": "f7",
+      "type": "lab",
+      "code": "egfr",
+      "value": 42,
+      "unit": "mL/min/1.73m2",
+      "source": "lab",
+      "reliability": 0.99
+    },
+    {
+      "id": "f8",
+      "type": "lab",
+      "code": "acr",
+      "value": 180,
+      "unit": "mg/g",
+      "source": "lab",
+      "reliability": 0.99
+    }
+  ],
+  "medications": [
+    {
+      "id": "m001",
+      "type": "medication",
+      "name": "ibuprofen",
+      "start": "2026-09-15",
+      "dose": "400 mg",
+      "route": "oral",
+      "frequency": "tid",
+      "source": "pharmacy",
+      "reliability": 0.95
+    }
+  ],
+  "exposures": [],
+  "treatments": [
+    {
+      "for": "hypertension",
+      "name": "salt_restriction",
+      "outcome": "partial",
+      "date": "2026-10-15"
+    }
+  ],
+  "hidden_findings": []
+}
