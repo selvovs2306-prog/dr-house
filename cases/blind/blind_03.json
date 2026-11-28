@@ -1,0 +1,16 @@
+{
+  "id": "blind_03",
+  "anchor_diagnosis": "anticholinergic_toxicity",
+  "ground_truth": "anticholinergic_toxicity",
+  "patient": {"age": 72, "sex": "F"},
+  "symptom_onset": "2026-11-08",
+  "findings": [
+    {"id":"f1","type":"symptom","code":"blurred_vision","source":"patient","reliability":0.85},
+    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.75}
+  ],
+  "medications": [],
+  "treatments": [],
+  "hidden_findings": [
+    {"id":"m4","type":"medication","name":"atropine_eye_drops","start":"2026-11-09","source":"pharmacy","reliability":0.98}
+  ]
+}

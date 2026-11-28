@@ -1,0 +1,16 @@
+{
+  "id": "blind_01",
+  "anchor_diagnosis": "arrhythmia",
+  "ground_truth": "arrhythmia",
+  "patient": {"age": 55, "sex": "M"},
+  "symptom_onset": "2026-11-15",
+  "findings": [
+    {"id":"f1","type":"symptom","code":"tachycardia","source":"exam","reliability":0.9},
+    {"id":"f2","type":"symptom","code":"confusion","source":"family","reliability":0.7}
+  ],
+  "medications": [],
+  "treatments": [{"for":"arrhythmia","name":"beta_blocker","outcome":"partial"}],
+  "hidden_findings": [
+    {"id":"m2","type":"medication","name":"digoxin","start":"2026-11-16","source":"pharmacy","reliability":0.95}
+  ]
+}
