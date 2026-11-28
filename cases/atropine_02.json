@@ -1,0 +1,28 @@
+{
+  "id": "atropine_02",
+  "anchor_diagnosis": "chronic_obstructive_pulmonary_disease",
+  "ground_truth": "ace_inhibitor_cough",
+  "patient": {"age": 58, "sex": "M"},
+  "symptom_onset": "2026-10-05",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "dry_cough",          "source": "patient", "reliability": 0.9},
+    {"id": "f2", "type": "symptom", "code": "persistent_cough",   "source": "patient", "reliability": 0.85},
+    {"id": "f3", "type": "symptom", "code": "exertional_dyspnea", "source": "patient", "reliability": 0.5},
+    {"id": "f4", "type": "symptom", "code": "sore_throat",        "source": "patient", "reliability": 0.5},
+    {"id": "f5", "type": "history", "code": "cigarette_smoking",  "value": 25, "unit": "pack_years", "source": "patient", "reliability": 0.9},
+    {"id": "f6", "type": "history", "code": "denies_sputum_production", "source": "patient", "reliability": 0.8},
+    {"id": "f7", "type": "history", "code": "denies_new_medications",   "source": "patient", "reliability": 0.5}
+  ],
+  "medications": [
+    {"name": "vitamin_d", "start": "2025-12-01", "source": "patient", "reliability": 0.8}
+  ],
+  "treatments": [
+    {"for": "viral_infection", "name": "amoxicillin", "outcome": "no_effect"},
+    {"for": "chronic_obstructive_pulmonary_disease", "name": "inhaled_bronchodilator", "outcome": "no_effect"}
+  ],
+  "hidden_findings": [
+    {"id": "m1", "type": "medication", "name": "lisinopril", "start": "2026-09-15", "source": "pharmacy", "reliability": 0.95},
+    {"id": "m2", "type": "lab", "code": "postbronchodilator_spirometry", "value": 0.78, "unit": "FEV1/FVC", "source": "lab", "reliability": 0.95},
+    {"id": "m3", "type": "history", "code": "improvement_after_withdrawal", "source": "exam", "reliability": 0.9}
+  ]
+}
