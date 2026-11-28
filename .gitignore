@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 .idea/
 results.json
+.claude/settings.local.json
+.env

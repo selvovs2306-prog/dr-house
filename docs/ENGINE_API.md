@@ -4,18 +4,32 @@
 вы её **импортируете и вызываете функции**. Сети, файлов-посредников и LLM внутри
 движка нет. Одинаковый вход → одинаковый ответ.
 
-Готовый рабочий пример сервера: [`docs/server_example.py`](server_example.py).
-Его можно взять за основу и дописать LLM-части.
+**Сервер уже подключён к движку:** [`api/`](../api/) (адреса — `api/main.py`,
+логика — `api/store.py`). Осталось дописать LLM-части: в `api/store.py` они помечены
+`LLM HOOK` (разбор текста `parse_text`, пересказ `explain`, генерация гипотез).
 
 ```powershell
-pip install fastapi uvicorn
+pip install -r api/requirements.txt
 ```
 
 ```powershell
-uvicorn docs.server_example:app --reload
+uvicorn api.main:app --reload
 ```
 
 Список адресов с кнопками «попробовать»: http://localhost:8000/docs
+
+| Адрес | Что делает |
+|---|---|
+| `GET /cases` | Список пациентов демо |
+| `GET /cases/{id}/board` · `POST /diagnose {"case_id"}` | Экран доски: `case`, `result`, `previous_scores`, `warnings`, `explanation_text` |
+| `POST /cases/{id}/add-finding` | Кнопка демо: `{"finding_id": "m1"}`, `{"ids": [...]}` или пусто (всё) |
+| `POST /cases/{id}/reset` | Начать демо заново |
+| `POST /diagnose/custom` | Пациент из текста: `{"case": {...}, "hypotheses": [...]}` |
+| `POST /parse-text` | Текст врача → находки (пока по ключевым словам) |
+| `GET /vocabulary?lang=sk` | Коды, болезни, лекарства и названия — для LLM |
+
+Интерфейс D (`ui/`) по умолчанию вызывает те же функции `api/store.py` напрямую,
+без HTTP. Чтобы он ходил на сервер: `$env:DR_HOUSE_API_URL = "http://127.0.0.1:8000"`.
 
 ---
 

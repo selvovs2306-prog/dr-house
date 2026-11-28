@@ -72,11 +72,14 @@ engine/
 tests/            # unit-тесты на tests/fixtures/kb/, демо-тесты на настоящем kb/
 evaluate.py       # прогон всех кейсов, топ-1 / топ-3 точность
 perturb.py        # «испорченные» копии кейсов для evaluate.py
+kb/labels.json      # названия кодов en / sk для интерфейса (движок не читает)
+api/                # роль C: сервер FastAPI поверх движка (store.py — логика, main.py — адреса)
+ui/                 # роль D: интерфейс Streamlit (backend.py — store напрямую или HTTP)
 docs/
   ROLE_A_GUIDE.md   # что и в каком формате пишет A
-  ENGINE_API.md     # как C подключает движок
-  server_example.py # минимальный сервер FastAPI (старт для C)
-  examples/         # готовые ответы движка для вёрстки D
+  ENGINE_API.md     # как C подключает движок, адреса сервера
+  examples/         # готовые ответы движка
+README.md           # как запустить всё вместе
 ```
 
 Python 3.11+, зависимости минимальные: стандартная библиотека + pytest.

@@ -1,10 +1,16 @@
 # --------------------------------------------------------------
-# app.py – Streamlit‑прототип интерфейса проекта «Dr. House»
+# app.py – Streamlit-интерфейс проекта «Dr. House» (роль D)
+#          подключён к настоящему движку через ui/backend.py
+#          Streamlit UI for "Dr. House" (role D), wired to the real engine
+#
+# Запуск из корня проекта / Run from the project root:
+#     python -m streamlit run ui/app.py
 # --------------------------------------------------------------
-import json
-import pathlib
 from html import escape
+
 import streamlit as st
+
+import backend
 
 # --------------------------------------------------------------
 # 0️⃣  Настройки страницы
@@ -14,13 +20,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
-# --------------------------------------------------------------
-# 1️⃣  Конфигурация и вспомогательные функции
-# --------------------------------------------------------------
-USE_MOCK = True                                 # позже переключим на реальный API
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[1]
-DATA_PATH = pathlib.Path(__file__).resolve().parent / "data"
 
 
 # ----------  CSS‑стили -------------------------------------------------
@@ -143,77 +142,78 @@ st.markdown(
     /* Keep the two action buttons together at their natural widths. */
     [data-testid="stHorizontalBlock"]:has(.st-key-add){gap:12px;flex-wrap:wrap;}
     [data-testid="stHorizontalBlock"]:has(.st-key-add)>[data-testid="stColumn"]{flex:0 1 auto!important;width:auto!important;min-width:0!important;}
+    /* Integration additions (B): verdict colours, badges, revealed rows. */
+    .anchor.doubtful{background:#fdf8e8;border-color:#efe3bd;border-left-color:#c9a227;}
+    .anchor.doubtful .anchor-status{color:#8a6d12;}
+    .anchor.supported{background:#eaf6ef;border-color:#cfe6d7;border-left-color:#3d8b60;}
+    .anchor.supported .anchor-status{color:#2f6f4c;}
+    .anchor.unknown{background:#f2f4f5;border-color:#dfe5e8;border-left-color:#94a4ad;}
+    .badge{display:inline-block;font-size:11px;font-weight:650;border-radius:5px;padding:2px 7px;margin-left:6px;vertical-align:middle;}
+    .badge.missing{background:#fdf3dc;color:#8a6212;border:1px solid #efdcae;}
+    .finding.new{background:#eef8f2;border-radius:6px;padding-left:6px;padding-right:6px;}
+    .finding.new .finding-label{color:#1d6a4c;font-weight:600;}
+    .unscored{color:#6b808a;font-size:12px;line-height:1.6;margin:6px 0 10px;}
+    .explanation{font-size:14px;color:#2f4a57;background:#f7fafb;}
+    .reason{font-size:12px;color:#5f7782;}
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
-# ----------  Чтение JSON‑файлов ------------------------------------
-@st.cache_data
-def load_json(file_name: str):
-    """Читает JSON из папки data/ (кешируется)."""
-    path = DATA_PATH / file_name
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
-
-
 # --------------------------------------------------------------
-# 2️⃣  Загрузка данных‑моков и кейсов
+# 2️⃣  Данные: живой движок через api/store.py (или сервер C по HTTP)
+#     Data: the live engine via api/store.py (or C's server over HTTP)
 # --------------------------------------------------------------
-# Use the team's shared patient file; do not duplicate cases/ or kb/ in ui/.
-case_before = json.loads(
-    (PROJECT_ROOT / "cases" / "atropine_01.json").read_text(encoding="utf-8")
-)
-case_after = case_before.copy()
-
-# Diagnostic results remain UI fixtures until the server is connected.
-# Мок‑данные, которые формируют доску гипотез
-MOCK_BEFORE = load_json("MOCK_BEFORE.json")
-MOCK_AFTER  = load_json("MOCK_AFTER.json")
+def L(code):
+    """Словацкое название кода (запасной вариант — английское). / Slovak label (fallback: English)."""
+    return backend.label(code, "sk")
 
 
-# --------------------------------------------------------------
-# 3️⃣  Управление состоянием (Session State)
-# --------------------------------------------------------------
-if "demo_state" not in st.session_state:
-    st.session_state.demo_state = "before"   # before / after
-
-def reset_demo():
-    st.session_state.demo_state = "before"
-
-def add_pharmacy_data():
-    st.session_state.demo_state = "after"
+SOURCE_SK = {"exam": "Vyšetrenie", "patient": "Pacient", "pharmacy": "Lekáreň",
+             "lab": "Laboratórium", "ehr": "Zdravotný záznam", "family": "Rodina"}
+OUTCOME_SK = {"no_effect": "Bez účinku", "improved": "Zlepšenie", "partial": "Čiastočný účinok"}
+VERDICT_SK = {"supported": "Potvrdená", "doubtful": "Pochybná", "rejected": "Zamietnutá",
+              "unknown": "Mimo databázy"}
+ADD_BUTTON_SK = {"pharmacy": "Pridať údaje z lekárne", "lab": "Pridať laboratórne výsledky",
+                 "exam": "Pridať výsledky vyšetrenia", "ehr": "Pridať zdravotný záznam"}
 
 
-# --------------------------------------------------------------
-# 4️⃣  Словарь переводов кодов → словацкий текст
-# --------------------------------------------------------------
-LABELS = {
-    "tachycardia": "Zrýchlený srdcový tep",
-    "blurred_vision": "Rozmazané videnie",
-    "fever": "Mierna horúčka",
-    "dry_flushed_skin": "Červená suchá koža",
-    "confusion": "Zmätenosť",
-    "denies_new_medications": "Pacient: „Nové lieky neužívam.“",
-    "mydriasis": "Rozšírené zrenice",
-    "viral_infection": "Vírusová infekcia",
-    "arrhythmia": "Arytmia",
-    "anticholinergic_toxicity": "Anticholinergická intoxikácia",
-    "atropine_eye_drops": "Atropínové očné kvapky",
-}
+def source_sk(source):
+    return SOURCE_SK.get(source, source or "Neznámy")
 
 
-# --------------------------------------------------------------
-# 5️⃣  Основной UI
-# --------------------------------------------------------------
-# ----------  Получаем информацию о пациенте (fallback) ----------
-patient = case_before.get("patient") or case_after.get("patient")
-if patient is None:
-    st.error("❗ Информация о пациенте отсутствует в обоих JSON‑файлах.")
+def date_sk(iso):
+    """"2026-11-10" → "10. 11. 2026"."""
+    y, m, d = str(iso).split("-")
+    return f"{int(d)}. {int(m)}. {y}"
+
+
+def stop_with(message):
+    st.error(message)
     st.stop()
 
-# ----------  Шапка и заголовок ---------------------------------
+
+try:
+    CASES = backend.list_cases()
+except backend.BackendError as exc:
+    stop_with(f"Server nie je dostupný: {exc}")
+if not CASES:
+    stop_with("V priečinku cases/ nie sú žiadni pacienti.")
+CASE_BY_ID = {c["id"]: c for c in CASES}
+
+
+def case_title(case_id):
+    c = CASE_BY_ID[case_id]
+    p = c.get("patient") or {}
+    sex = {"F": "žena", "M": "muž"}.get(p.get("sex"), p.get("sex", ""))
+    number = list(CASE_BY_ID).index(case_id) + 1
+    return f"{number:02} · {L(c.get('anchor_diagnosis'))} · {sex}, {p.get('age', '?')}"
+
+
+# --------------------------------------------------------------
+# 3️⃣  Шапка, выбор пациента, кнопки / Header, case selector, buttons
+# --------------------------------------------------------------
 st.markdown(
     "<div class='brand'><span class='brand-mark' aria-hidden='true'></span>"
     "<span class='brand-name'>Dr. House</span>"
@@ -226,150 +226,180 @@ with col_title:
     st.markdown("<div class='title'>Každý príznak má svoj dôvod.</div>", unsafe_allow_html=True)
     st.caption("Prepojte súvislosti. Preverte prvú hypotézu. Sledujte dôkazy.")
 with col_case:
-    st.selectbox("Vybrať prípad", ["01 · Tachykardia a poruchy videnia"], key="case_selector")
+    case_id = st.selectbox("Vybrať prípad", list(CASE_BY_ID), format_func=case_title,
+                           key="case_selector")
 
-# ----------  Кнопки управления ---------------------------------
-col_btn1, col_btn2 = st.columns([1, 4])
-with col_btn1:
-    if st.button("Pridať údaje z lekárne", key="add"):
-        add_pharmacy_data()
-with col_btn2:
-    if st.button("Resetovať", key="reset"):
-        reset_demo()
+def on_add(cid, ids):
+    """Обработчик кнопки: выполняется ДО перерисовки, поэтому экран сразу актуален.
+    Button callback: runs BEFORE the rerun, so the screen is up to date at once.
+    """
+    try:
+        backend.add_finding(cid, ids)
+    except backend.BackendError as exc:
+        st.session_state.backend_error = str(exc)
 
-# ----------  Фаза (phase) ---------------------------------------
-if st.session_state.demo_state == "after":
+
+def on_reset(cid):
+    try:
+        backend.reset(cid)
+    except backend.BackendError as exc:
+        st.session_state.backend_error = str(exc)
+
+
+if st.session_state.get("backend_error"):
+    st.error(st.session_state.pop("backend_error"))
+
+try:
+    data = backend.board(case_id)
+except backend.BackendError as exc:
+    stop_with(str(exc))
+
+# Скрытые данные группируются по источнику: одна кнопка на источник.
+# Hidden data is grouped by source: one button per source.
+groups = {}
+for item in data["case"]["hidden_available"]:
+    groups.setdefault(item.get("source") or "other", []).append(item["id"])
+
+button_cols = st.columns(len(groups) + 1)
+for i, (source, ids) in enumerate(groups.items()):
+    with button_cols[i]:
+        text = ADD_BUTTON_SK.get(source, f"Pridať údaje: {source_sk(source)}")
+        st.button(text, key="add" if i == 0 else f"add-{source}", on_click=on_add,
+                  args=(case_id, ids))
+with button_cols[-1]:
+    st.button("Resetovať", key="reset", on_click=on_reset, args=(case_id,))
+
+case = data["case"]
+result = data["result"]
+revealed = set(case.get("revealed", []))
+previous = data.get("previous_scores", {})
+
+# id → объект (находка / лекарство / воздействие) для подписей.
+# id → object (finding / medication / exposure) for labels.
+BY_ID = {}
+for section in ("findings", "medications", "exposures"):
+    for item in case.get(section, []):
+        BY_ID[item.get("id", item.get("name"))] = item
+
+
+def item_label(item_id):
+    item = BY_ID.get(item_id)
+    if item is None:
+        return str(item_id)
+    text = L(item.get("code") or item.get("name"))
+    if item.get("normal"):
+        text += " (v norme)"
+    if "value" in item:
+        text += f" · {item['value']} {item.get('unit', '')}".rstrip()
+    return text
+
+
+# ----------  Фаза / Phase ---------------------------------------
+if revealed:
+    added = ", ".join(sorted({source_sk(BY_ID[i].get("source")) for i in revealed if i in BY_ID}))
     st.markdown(
         "<div class='phase after'><b>02 / Údaje prepojené</b>"
         "<span class='phase-separator'>|</span>"
-        "<span>Záznam z lekárne dopĺňa anamnézu. Porovnajte poradie hypotéz a nové dôkazy.</span>"
-        "</div>",
+        f"<span>Nové údaje ({escape(added)}) dopĺňajú anamnézu. "
+        "Porovnajte poradie hypotéz a nové dôkazy.</span></div>",
         unsafe_allow_html=True,
     )
 else:
+    hint = ("Liečba nepomohla. Ktorá hypotéza dokáže vysvetliť všetky príznaky?"
+            if case.get("treatments") else "Ktorá hypotéza dokáže vysvetliť všetky príznaky?")
     st.markdown(
         "<div class='phase'><b>01 / Základné vyšetrenie</b>"
-        "<span class='phase-separator'>|</span>"
-        "<span>Liečba nepomohla. Ktorá hypotéza dokáže vysvetliť všetky príznaky?</span>"
-        "</div>",
+        f"<span class='phase-separator'>|</span><span>{escape(hint)}</span></div>",
         unsafe_allow_html=True,
     )
 st.markdown("---")
 
-# ----------  Три колонки ----------------------------------------
 col_left, col_center, col_right = st.columns([1.3, 1.7, 1.3])
 
 # ==================== Левая колонка – карта пациента ====================
 with col_left:
-    st.markdown("<div class='section'><span class='section-number'>01</span>Karta pacienta</div>", unsafe_allow_html=True)
-
+    st.markdown("<div class='section'><span class='section-number'>01</span>Karta pacienta</div>",
+                unsafe_allow_html=True)
+    patient = case.get("patient") or {}
+    sex = {"F": "Žena", "M": "Muž"}.get(patient.get("sex"), escape(str(patient.get("sex", ""))))
     st.markdown(
         f"""
         <div class='card patient-card'>
-            <div class='patient-avatar'>{patient['age']}</div>
+            <div class='patient-avatar'>{escape(str(patient.get('age', '?')))}</div>
             <div>
-                <div class='patient-title'>{'Žena' if patient['sex'] == 'F' else 'Muž' if patient['sex'] == 'M' else escape(str(patient['sex']))}, {patient['age']} rokov</div>
-                <div class='patient-id'>Modelový pacient · Prípad 01</div>
+                <div class='patient-title'>{sex}, {escape(str(patient.get('age', '?')))} rokov</div>
+                <div class='patient-id'>Modelový pacient · {escape(case['id'])}</div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
+    def row(item_id, item):
+        new = " new" if item_id in revealed else ""
+        return (f"<div class='finding{new}'><span class='finding-label'>{escape(item_label(item_id))}</span>"
+                f"<span class='source'>{escape(source_sk(item.get('source')))}</span></div>")
+
     st.markdown("<div class='subheading'>Symptómy a anamnéza</div>", unsafe_allow_html=True)
+    st.markdown("".join(row(f["id"], f) for f in case.get("findings", [])), unsafe_allow_html=True)
 
-    # ----  Находим список симптомов (findings) --------------------
-    findings = case_before.get("findings") or case_after.get("findings", [])
-    for f in findings:
-        label = LABELS.get(f["code"], f["code"])
-        src   = {
-            "exam": "Vyšetrenie",
-            "patient": "Pacient",
-            "pharmacy": "Lekáreň",
-            "lab": "Laboratórium",
-        }.get(f.get("source"), f.get("source", "Neznámy"))
-        st.markdown(
-            f"<div class='finding'><span class='finding-label'>{escape(label)}</span>"
-            f"<span class='source'>{escape(src)}</span></div>",
-            unsafe_allow_html=True,
-        )
+    records = case.get("medications", []) + case.get("exposures", [])
+    if records:
+        st.markdown("<div class='subheading'>Lieky a expozície</div>", unsafe_allow_html=True)
+        st.markdown("".join(row(r.get("id", r["name"]), r) for r in records),
+                    unsafe_allow_html=True)
 
-    # ----------  Doterajšia liečba ---------------------------
-    treatments = case_before.get("treatments") or case_after.get("treatments", [])
-    if treatments:
+    if case.get("treatments"):
         st.markdown("<div class='subheading'>Doterajšia liečba</div>", unsafe_allow_html=True)
-        for treatment in treatments:
-            treatment_label = {
-                "symptomatic": "Symptomatická liečba",
-                "rate_control": "Kontrola srdcovej frekvencie",
-            }.get(treatment["name"], treatment["name"])
-            outcome = {"no_effect": "Bez účinku"}.get(treatment["outcome"], treatment["outcome"])
+        for t in case["treatments"]:
+            outcome = OUTCOME_SK.get(t.get("outcome"), t.get("outcome", ""))
             st.markdown(
-                f"<div class='treatment'>{escape(treatment_label)} <span>· {escape(outcome)}</span></div>",
+                f"<div class='treatment'>{escape(L(t['name']))} "
+                f"<span>· {escape(L(t.get('for')))} · {escape(outcome)}</span></div>",
                 unsafe_allow_html=True,
             )
 
-    # ----------  Тайм‑лайн -----------------------------------
     st.markdown("<div class='subheading'>Časová os</div>", unsafe_allow_html=True)
-    if st.session_state.demo_state == "after":
-        st.markdown(
-            """
-            <div class='timeline'>
-                <div class='timeline-event pharmacy'>
-                    <span class='timeline-date'>10. 11. 2026</span>
-                    <span>Atropínové očné kvapky · lekáreň</span>
-                </div>
-                <div class='timeline-event'>
-                    <span class='timeline-date'>12. 11. 2026</span>
-                    <span>Začiatok príznakov</span>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            """
-            <div class='timeline'>
-                <div class='timeline-event'>
-                    <span class='timeline-date'>12. 11. 2026</span>
-                    <span>Začiatok príznakov</span>
-                </div>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    events = [(case["symptom_onset"], "Začiatok príznakov", "")]
+    events += [(r["start"], f"{L(r['name'])} · {source_sk(r.get('source'))}",
+                " pharmacy" if r.get("id") in revealed else "") for r in records]
+    events.sort(key=lambda e: e[0])
+    st.markdown(
+        "<div class='timeline'>" + "".join(
+            f"<div class='timeline-event{cls}'><span class='timeline-date'>{date_sk(d)}</span>"
+            f"<span>{escape(text)}</span></div>" for d, text, cls in events) + "</div>",
+        unsafe_allow_html=True,
+    )
 
 # ==================== Центральная колонка – доска гипотез ====================
 with col_center:
-    st.markdown("<div class='section'><span class='section-number'>02</span>Doska hypotéz</div>", unsafe_allow_html=True)
+    st.markdown("<div class='section'><span class='section-number'>02</span>Doska hypotéz</div>",
+                unsafe_allow_html=True)
 
-    brain = MOCK_BEFORE if st.session_state.demo_state == "before" else MOCK_AFTER
-
-    # ----------  Якорь (очевидный диагноз) ----------
-    anchor = brain["anchor"]
-    verdict = "drží sa" if anchor["verdict"] == "holds" else "odmietnutá"
-    anchor_unexplained = []
-    for fid in anchor.get("unexplained", []):
-        code = next(
-            (f["code"] for f in findings if f["id"] == fid),
-            fid,
-        )
-        anchor_unexplained.append(LABELS.get(code, code))
-
-    st.markdown(
-        f"""
-        <div class='anchor card {"rejected" if anchor["verdict"] != "holds" else ""}'>
-            <div class='anchor-top'>
-                <span class='anchor-caption'>Východisková diagnóza</span>
-                <span class='anchor-status'>{'Pretrváva' if anchor["verdict"] == "holds" else 'Zamietnutá'}</span>
+    anchor = result.get("anchor")
+    if anchor:
+        verdict = anchor["verdict"]
+        problems = [item_label(i) for i in anchor.get("unexplained", [])]
+        against = [item_label(i) for i in anchor.get("contradicts", [])]
+        extra = ""
+        if against:
+            extra += f"<div class='anchor-unexplained'>Protirečí: {escape(', '.join(against))}</div>"
+        if anchor.get("treatment_failed"):
+            extra += "<div class='anchor-unexplained'>Liečba nepomohla</div>"
+        st.markdown(
+            f"""
+            <div class='anchor card {verdict}'>
+                <div class='anchor-top'>
+                    <span class='anchor-caption'>Východisková diagnóza</span>
+                    <span class='anchor-status'>{VERDICT_SK.get(verdict, verdict)}</span>
+                </div>
+                <div class='anchor-name'>{escape(L(anchor["disease"]))}</div>
+                <div class='anchor-unexplained'>Nevysvetľuje: {escape(', '.join(problems)) or '—'}</div>
+                {extra}
             </div>
-            <div class='anchor-name'>{escape(LABELS.get(anchor["disease"], anchor["disease"]))}</div>
-            <div class='anchor-unexplained'>Nevysvetľuje: {escape(', '.join(anchor_unexplained)) or '—'}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+            """,
+            unsafe_allow_html=True,
+        )
 
     st.markdown(
         "<div class='legend'>"
@@ -381,83 +411,99 @@ with col_center:
         unsafe_allow_html=True,
     )
 
-    # ----------  Список гипотез ----------
-    for idx, hypo in enumerate(brain["hypotheses"], start=1):
-        explains    = set(hypo.get("explains", []))
-        contradicts = set(hypo.get("contradicts", []))
-        unexplained = set(hypo.get("unexplained", []))
+    if not result["hypotheses"]:
+        st.markdown("<div class='card'>Žiadnu hypotézu z databázy nebolo možné ohodnotiť.</div>",
+                    unsafe_allow_html=True)
 
-        def _label(fid):
-            code = next((f["code"] for f in findings if f["id"] == fid), fid)
-            return LABELS.get(code, code)
-
-        # чипсы‑индикаторы
-        chips = ""
-        for fid in sorted(explains):
-            chips += f"<span class='chip explains'>✓ {escape(_label(fid))}</span>"
-        for fid in sorted(contradicts):
-            chips += f"<span class='chip contradicts'>× {escape(_label(fid))}</span>"
-        for fid in sorted(unexplained):
-            chips += f"<span class='chip unexplained'>· {escape(_label(fid))}</span>"
-
-        score_pct = int(hypo["score"] * 100)
-        previous_score_html = ""
-        if st.session_state.demo_state == "after":
-            previous_score = hypo.get("previous_score")
-            if previous_score is None:
-                baseline = next((h for h in MOCK_BEFORE["hypotheses"] if h["disease"] == hypo["disease"]), None)
-                previous_score = baseline["score"] if baseline is not None else None
-            if previous_score is not None:
-                previous_score_html = f"<div class='previous-score'>Pred doplnením údajov: {round(previous_score * 100)} %</div>"
-
+    def hypo_card(idx, hypo):
+        chips = "".join(f"<span class='chip explains'>✓ {escape(item_label(i))}</span>"
+                        for i in hypo["explains"])
+        chips += "".join(f"<span class='chip contradicts'>× {escape(item_label(i))}</span>"
+                         for i in hypo["contradicts"])
+        chips += "".join(f"<span class='chip unexplained'>· {escape(item_label(i))}</span>"
+                         for i in hypo["unexplained"])
+        badge = ("<span class='badge missing'>Príčina nenájdená</span>"
+                 if hypo.get("missing_exposure") else "")
+        score_pct = round(hypo["score"] * 100)
+        prev = previous.get(hypo["disease"])
+        prev_html = (f"<div class='previous-score'>Pred doplnením údajov: {round(prev * 100)} %</div>"
+                     if prev is not None else "")
         st.markdown(
             f"""
             <div class='hypo card {"rank-1" if idx == 1 else ""}'>
                 <div class='hypo-heading'>
-                    <b>{idx:02}. {escape(LABELS.get(hypo["disease"], hypo["disease"]))}</b>
+                    <b>{idx:02}. {escape(L(hypo["disease"]))} {badge}</b>
                     <div class='score'>{score_pct}<small>%</small></div>
                 </div>
                 <div class='symptom-chips'>{chips}</div>
                 <div class='score-track'>
                     <div class='score-fill' style='width:{score_pct}%'></div>
                 </div>
-                {previous_score_html}
+                {prev_html}
             </div>
             """,
             unsafe_allow_html=True,
         )
 
+    # На доске — топ-4, остальные под раскрывашкой. / Top-4 on the board, the rest collapsed.
+    TOP_N = 4
+    for idx, hypo in enumerate(result["hypotheses"][:TOP_N], start=1):
+        hypo_card(idx, hypo)
+    rest = result["hypotheses"][TOP_N:]
+    if rest:
+        with st.expander(f"Ďalšie hypotézy ({len(rest)})"):
+            for idx, hypo in enumerate(rest, start=TOP_N + 1):
+                hypo_card(idx, hypo)
+
+    if result.get("unscored"):
+        names = ", ".join(L(u["disease"]) for u in result["unscored"])
+        st.markdown(f"<div class='unscored'>Navrhnuté, ale mimo databázy: {escape(names)}</div>",
+                    unsafe_allow_html=True)
+
 # ==================== Правая колонка – цепочка доказательств ====================
 with col_right:
-    st.markdown("<div class='section'><span class='section-number'>03</span>Reťazec dôkazov</div>", unsafe_allow_html=True)
+    st.markdown("<div class='section'><span class='section-number'>03</span>Reťazec dôkazov</div>",
+                unsafe_allow_html=True)
 
-    best = brain["hypotheses"][0]
+    if data.get("explanation_text"):
+        st.markdown(f"<div class='card explanation'>{escape(data['explanation_text'])}</div>",
+                    unsafe_allow_html=True)
 
-    for step, txt in enumerate(best["evidence_chain"], start=1):
-        st.markdown(f"{step}. {txt}")
+    if result["hypotheses"]:
+        best = result["hypotheses"][0]
+        st.markdown(
+            "".join(f"<div class='evidence-step'><span class='step-number'>{n}</span>"
+                    f"<span>{escape(text)}</span></div>"
+                    for n, text in enumerate(best["evidence_chain"], start=1)),
+            unsafe_allow_html=True,
+        )
 
-    if brain.get("conflicts"):
-        st.markdown("<b>Rozpor v údajoch</b>", unsafe_allow_html=True)
-        for cf in brain["conflicts"]:
-            note = cf.get("note", "")
-            st.markdown(f"⚠️ {note}")
+    for cf in result.get("conflicts", []):
+        st.markdown(
+            f"<div class='card conflict'><b>Rozpor v údajoch</b><br>{escape(cf['note'])}"
+            f"<br><span class='reason'>{escape(cf['effect'])}</span></div>",
+            unsafe_allow_html=True,
+        )
 
-    nxt = brain.get("next_best_test")
+    nxt = result.get("next_best_test")
     if nxt:
-        st.markdown("<b>Čo overiť ďalej</b>", unsafe_allow_html=True)
-        st.markdown(f"- **{nxt.get('label', '')}**")
+        title = (L("medication_records") if nxt["kind"] == "records"
+                 else f"Overiť: {L(nxt['code'])}")
+        st.markdown(
+            f"<div class='card next-step'><b>Čo overiť ďalej</b><br>{escape(title)}"
+            f"<br><span class='reason'>{escape(nxt.get('reason', ''))}</span></div>",
+            unsafe_allow_html=True,
+        )
 
-# --------------------------------------------------------------
-# 6️⃣  Инструкция в сайдбаре (необязательно)
-# --------------------------------------------------------------
-st.sidebar.info(
-    """
-    **Ako používať demo**
+    warnings = data.get("warnings", {})
+    unknown = warnings.get("unknown_codes", []) + warnings.get("unknown_exposures", [])
+    if unknown:
+        st.markdown(f"<div class='unscored'>Neznáme kódy (nie sú v databáze): "
+                    f"{escape(', '.join(unknown))}</div>", unsafe_allow_html=True)
 
-    1️⃣ Najprv vidíte „zjavný diagnóz“ – vírusová infekcia.  
-    2️⃣ Kliknutím na **„Pridať údaje z lekárne“** з’являються аптечні записи, і гіпотеза **«anticholinergické otrávenie»** піднімається на 1‑те місце.  
-    3️⃣ Кнопка **„Resetovať“** повертає інтерфейс у початковий стан.  
-
-    Поточні дані беруться з локальних JSON‑файлів. Коли буде готовий сервер C, достатньо замінити `MOCK_BEFORE`/`MOCK_AFTER` на запит до API.
-    """
+source_note = ("engine (priamo)" if backend.MODE == "direct" else f"server {backend.API_URL}")
+st.markdown(
+    f"<div class='footer'><span>Podpora rozhodovania lekára · nie je zdravotníckou pomôckou · "
+    f"syntetické údaje</span><span>Zdroj dát: {escape(source_note)}</span></div>",
+    unsafe_allow_html=True,
 )
