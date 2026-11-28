@@ -101,6 +101,11 @@ def validate_kb(kb):
         for key in DISEASE_FIELDS:
             if key not in d:
                 errors.append(f"diseases.{name}: missing '{key}'")
+        for cause in d.get("can_be_caused_by", []):
+            if cause not in kb["diseases"]:
+                errors.append(f"diseases.{name}: can_be_caused_by unknown disease '{cause}'")
+            elif cause == name:
+                errors.append(f"diseases.{name}: can_be_caused_by itself")
     for name, d in kb["drugs"].items():
         if "causes" not in d:
             errors.append(f"drugs.{name}: missing 'causes'")

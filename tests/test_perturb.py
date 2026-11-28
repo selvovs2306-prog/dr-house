@@ -18,11 +18,12 @@ def test_drop_finding_is_pure(atropine_case):
 
 
 def test_add_finding_and_medication_are_pure(atropine_case):
+    n_findings = len(atropine_case["findings"])
     out = add_finding(atropine_case, {"id": "n1", "type": "symptom", "code": "x",
                                       "source": "exam", "reliability": 1.0})
     out = add_medication(out, {"id": "d1", "name": "y", "start": "2026-01-01"})
     assert out["findings"][-1]["id"] == "n1" and out["medications"][-1]["id"] == "d1"
-    assert len(atropine_case["findings"]) == 6 and atropine_case["medications"] == []
+    assert len(atropine_case["findings"]) == n_findings and atropine_case["medications"] == []
 
 
 def test_scale_reliability_is_deterministic_and_bounded(atropine_case):

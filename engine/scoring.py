@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 
 from engine.findings import (NORMAL_PREFIX, base_code, describe, effective_reliability,
                              is_abnormal, is_absent, is_normal)
+from engine.causal import inherited_findings
 from engine.temporal import exposures_for
 
 
@@ -21,6 +22,9 @@ class Weights:
     delta: float = 1.0      # штраф за неэффективное лечение / failed treatment penalty
     epsilon: float = 1.5    # штраф: нужна экспозиция, а её нет / missing required exposure
     zeta: float = 0.5       # вес отсутствующего признака / weight of an absent sign
+    # Нормальный результат главного теста болезни (normal_bp, нормальный hba1c) её почти
+    # исключает. / A normal result of a disease's defining test nearly rules it out.
+    rule_out: float = 3.0
     prior: dict = field(default_factory=lambda: {"common": 0.5, "uncommon": 0.25, "rare": 0.0})
     # Насколько гипотеза без найденной причины ниже лучшей «обычной».
     # How far below the best regular hypothesis a cause-less one is capped.
@@ -98,11 +102,15 @@ def evidence_weight(finding, kb_entry, role, weights=DEFAULT_WEIGHTS):
     A finding's weight in the score. role: "explains" or "contradicts".
 
     Отсутствующий признак слабее присутствующего (zeta), кроме отсутствия
-    подтверждающего признака из confirm (beta).
+    подтверждающего признака из confirm (beta). Нормальный результат исключающего теста —
+    сильнее обычного довода против (rule_out).
     An absent sign is weaker than a present one (zeta), except a missing confirm sign (beta).
+    A normal result of a rule-out test is stronger than a regular contradiction (rule_out).
     """
     if not is_absent(finding):
-        return 1.0 if role == "explains" else weights.beta
+        if role == "explains":
+            return 1.0
+        return weights.rule_out if is_normal(finding) else weights.beta
     if role == "explains":
         return weights.zeta
     return weights.beta if finding["code"] in kb_entry["confirm"] else weights.zeta
@@ -119,12 +127,25 @@ def failed_treatments(disease, treatments):
 
 
 def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
-                     weights=DEFAULT_WEIGHTS):
+                     weights=DEFAULT_WEIGHTS, kb_diseases=None):
     """Посчитать сырой балл одной гипотезы и её цепочку доказательств.
     Compute one hypothesis' raw score and its evidence chain.
+
+    kb_diseases (весь справочник) нужен для первопричин: болезнь с прямым подтверждением
+    объясняет и находки своих последствий (can_be_caused_by).
+    kb_diseases (the whole KB) enables root causes: a disease with direct support also
+    explains the findings of its consequences (can_be_caused_by).
     """
     findings = case["findings"]
     explains, contradicts, unexplained = match_findings(kb_entry, findings)
+    inherited, consequences, support = [], [], []
+    if kb_diseases:
+        own_ids = {f["id"] for f in explains + contradicts}
+        inherited, consequences, support = inherited_findings(
+            disease, kb_diseases, findings, own_ids, match_findings)
+        inherited_ids = {f["id"] for f in inherited}
+        explains = explains + inherited
+        unexplained = [f for f in unexplained if f["id"] not in inherited_ids]
     own_exposures = exposures_for(disease, exposures)
     failed = failed_treatments(disease, case.get("treatments", []))
     n_abnormal = sum(1 for f in findings if is_abnormal(f))
@@ -142,6 +163,13 @@ def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
         chain.append(f"According to the KB, {e['name']} causes {disease}")
     if own_exposures:
         raw += weights.gamma
+
+    if inherited:
+        chain.append(
+            f"Positive {_codes(support)} confirms {disease}; according to the KB, "
+            f"{disease} can cause {', '.join(consequences)} → it also explains "
+            f"{_codes(inherited)}"
+        )
 
     n_explained = sum(1 for f in explains if is_abnormal(f))
     if explains:
@@ -184,6 +212,7 @@ def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
         "unexplained": [f["id"] for f in unexplained],
         "exposures": [e["id"] for e in own_exposures],
         "gated": requires and not own_exposures,
+        "root_cause_of": consequences,
         "evidence_chain": chain,
     }
 

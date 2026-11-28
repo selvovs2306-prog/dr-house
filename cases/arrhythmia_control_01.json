@@ -1,0 +1,22 @@
+{
+  "_note": "Control case (initial diagnosis is correct), written by role B from KB lists. Role A: review.",
+  "id": "arrhythmia_control_01",
+  "anchor_diagnosis": "arrhythmia",
+  "ground_truth": "arrhythmia",
+  "patient": {"age": 61, "sex": "M"},
+  "symptom_onset": "2026-11-08",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "palpitations", "source": "patient", "reliability": 0.85},
+    {"id": "f2", "type": "symptom", "code": "tachycardia", "source": "exam", "reliability": 0.9},
+    {"id": "f3", "type": "symptom", "code": "dizziness", "source": "patient", "reliability": 0.75},
+    {"id": "f4", "type": "symptom", "code": "dyspnea", "source": "patient", "reliability": 0.6},
+    {"id": "f5", "type": "symptom", "code": "fever", "present": false, "source": "exam", "reliability": 0.9},
+    {"id": "f6", "type": "sign", "code": "normal_bp_repeated", "source": "exam", "reliability": 0.9}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "ecg", "value": "atrial fibrillation", "source": "lab", "reliability": 0.95}
+  ]
+}

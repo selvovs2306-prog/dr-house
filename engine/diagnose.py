@@ -80,7 +80,11 @@ def anchor_line(block, ranked, case):
         parts.append("its treatment had no effect")
     name = block["disease"]
     if block["verdict"] == "rejected":
-        reason = "; ".join(parts) if parts else f"scores lower than {ranked[0]['disease']}"
+        leader = ranked[0]
+        if name in leader.get("root_cause_of", []):
+            return (f"Anchor diagnosis {name} is a consequence, not the root cause: "
+                    f"{leader['disease']} explains it → rejected as the final answer")
+        reason = "; ".join(parts) if parts else f"scores lower than {leader['disease']}"
         return f"Anchor diagnosis {name} {reason} → rejected"
     if block["verdict"] == "doubtful":
         return f"Anchor diagnosis {name} leads, but {'; '.join(parts)} → doubtful"
@@ -104,7 +108,8 @@ def diagnose(case, kb, hypotheses=None, weights=DEFAULT_WEIGHTS):
     known, unknown = candidate_diseases(diseases, hypotheses, anchor)
 
     scored = [
-        score_hypothesis(name, diseases[name], case, exposures, onset, multipliers, weights)
+        score_hypothesis(name, diseases[name], case, exposures, onset, multipliers, weights,
+                         kb_diseases=diseases)
         for name in known
     ]
     ranked = rank(apply_exposure_gate(scored, weights))

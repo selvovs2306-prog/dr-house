@@ -1,0 +1,29 @@
+{
+  "_note": "Synthetic case written by role B from KB lists (replaces the near-copy atropine_02). Role A: review.",
+  "id": "scopolamine_01",
+  "anchor_diagnosis": "arrhythmia",
+  "ground_truth": "anticholinergic_toxicity",
+  "patient": {"age": 34, "sex": "M"},
+  "symptom_onset": "2026-11-05",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "tachycardia", "source": "exam", "reliability": 0.9},
+    {"id": "f2", "type": "symptom", "code": "palpitations", "source": "patient", "reliability": 0.6},
+    {"id": "f3", "type": "symptom", "code": "dry_mouth", "source": "patient", "reliability": 0.8},
+    {"id": "f4", "type": "symptom", "code": "blurred_vision", "source": "patient", "reliability": 0.7},
+    {"id": "f5", "type": "sign", "code": "mydriasis", "source": "exam", "reliability": 0.9},
+    {"id": "f6", "type": "symptom", "code": "confusion", "source": "exam", "reliability": 0.85},
+    {"id": "f7", "type": "sign", "code": "urinary_retention", "source": "exam", "reliability": 0.8},
+    {"id": "f8", "type": "sign", "code": "diaphoresis", "present": false, "source": "exam", "reliability": 0.85},
+    {"id": "f9", "type": "sign", "code": "normal_bp_repeated", "source": "exam", "reliability": 0.9},
+    {"id": "f10", "type": "history", "code": "denies_new_medications", "source": "patient", "reliability": 0.6}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {"for": "arrhythmia", "name": "rate_control", "outcome": "no_effect", "date": "2026-11-05"}
+  ],
+  "hidden_findings": [
+    {"id": "m1", "type": "medication", "name": "scopolamine", "start": "2026-11-03",
+     "route": "transdermal", "frequency": "every 72 h", "source": "pharmacy", "reliability": 0.95}
+  ]
+}

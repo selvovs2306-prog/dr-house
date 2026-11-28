@@ -24,6 +24,7 @@ KB = load_kb(ROOT / "kb")
 # Не рекурсивно: cases/blind/ сервер не показывает. / Not recursive: cases/blind/ is never served.
 BASE = {c["id"]: c for c in (load_case(p) for p in sorted((ROOT / "cases").glob("*.json")))}
 REVEALED = {}  # case_id -> set(id) уже раскрытых скрытых данных / ids of revealed hidden items
+DEMO_CASE = "atropine_01"  # главный демо-пациент — первым в списке / main demo case, listed first
 
 
 class NotFound(LookupError):
@@ -51,7 +52,8 @@ def list_cases():
     """Пациенты для выбора в интерфейсе: сначала демо (со скрытыми данными), потом по имени.
     Cases for the UI selector: demo cases (with hidden data) first, then by name.
     """
-    ordered = sorted(BASE.values(), key=lambda c: (not c["hidden_findings"], c["id"]))
+    ordered = sorted(BASE.values(), key=lambda c: (c["id"] != DEMO_CASE,
+                                                   not c["hidden_findings"], c["id"]))
     return [{"id": c["id"], "anchor_diagnosis": c.get("anchor_diagnosis"),
              "anchor_label": label(c.get("anchor_diagnosis")), "patient": c.get("patient", {}),
              "has_hidden": bool(c["hidden_findings"])} for c in ordered]

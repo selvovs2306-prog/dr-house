@@ -58,6 +58,13 @@
       "code": "recent_medication_change",
       "source": "patient",
       "reliability": 0.85
+    },
+    {
+      "id": "f9",
+      "type": "sign",
+      "code": "normal_bp_repeated",
+      "source": "exam",
+      "reliability": 0.9
     }
   ],
   "medications": [

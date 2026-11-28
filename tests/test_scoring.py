@@ -161,3 +161,10 @@ def test_absent_normal_code_is_ignored():
     entry = _entry(against=["normal_egfr"])
     ex, con, unex = match_findings(entry, [_f("a", "normal_egfr", ftype="sign", present=False)])
     assert ex == con == unex == []
+
+
+def test_normal_rule_out_result_is_strong():
+    entry = _entry(against=["normal_bp_repeated"])
+    normal = _f("a", "normal_bp_repeated", 1.0, ftype="sign")
+    h = score_hypothesis("h", entry, {"findings": [normal], "treatments": []}, [], ONSET, {})
+    assert h["raw"] == pytest.approx(-Weights().rule_out)

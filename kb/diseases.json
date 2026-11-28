@@ -143,6 +143,8 @@
   },
   "chronic_kidney_disease": {
     "_comment": "Early stages asymptomatic; diagnosis by eGFR and albuminuria lasting > 3 months",
+    "_comment_causes": "can_be_caused_by added by B (diabetes and hypertension as leading causes of CKD); role A: verify and cite in kb/SOURCES.md",
+    "can_be_caused_by": ["type_2_diabetes_mellitus", "hypertension"],
     "prior": "common",
     "requires_exposure": false,
     "typical": [

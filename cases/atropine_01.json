@@ -51,6 +51,13 @@
       "code": "denies_new_medications",
       "source": "patient",
       "reliability": 0.6
+    },
+    {
+      "id": "f7",
+      "type": "sign",
+      "code": "normal_bp_repeated",
+      "source": "exam",
+      "reliability": 0.9
     }
   ],
   "medications": [],

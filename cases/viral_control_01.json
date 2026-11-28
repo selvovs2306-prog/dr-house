@@ -1,0 +1,25 @@
+{
+  "_note": "Control case (initial diagnosis is correct), written by role B from KB lists. Role A: review.",
+  "id": "viral_control_01",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "viral_infection",
+  "patient": {"age": 27, "sex": "F"},
+  "symptom_onset": "2026-11-18",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "fever", "value": 38.4, "unit": "C", "source": "exam", "reliability": 0.95},
+    {"id": "f2", "type": "symptom", "code": "myalgia", "source": "patient", "reliability": 0.8},
+    {"id": "f3", "type": "symptom", "code": "sore_throat", "source": "patient", "reliability": 0.85},
+    {"id": "f4", "type": "symptom", "code": "dry_cough", "source": "patient", "reliability": 0.8},
+    {"id": "f5", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f6", "type": "symptom", "code": "headache_mild", "source": "patient", "reliability": 0.7},
+    {"id": "f7", "type": "symptom", "code": "tachycardia", "source": "exam", "reliability": 0.8}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {"for": "viral_infection", "name": "symptomatic", "outcome": "improved", "date": "2026-11-19"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "viral_pcr", "value": "positive", "source": "lab", "reliability": 0.95}
+  ]
+}

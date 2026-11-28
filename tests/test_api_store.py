@@ -38,7 +38,8 @@ def test_list_cases_hides_blind_and_answers():
     cases = store.list_cases()
     ids = [c["id"] for c in cases]
     assert "atropine_01" in ids and not any(i.startswith("blind_") for i in ids)
-    assert cases[0]["has_hidden"]  # демо-пациент первым / a demo case comes first
+    assert ids[0] == "atropine_01"  # главный демо-пациент первым / main demo case first
+    assert all(c["has_hidden"] for c in cases[:3])  # затем другие демо / then other demos
     assert all("ground_truth" not in c for c in cases)
 
 

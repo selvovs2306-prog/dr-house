@@ -92,15 +92,16 @@ def test_known_codes_strips_normal_prefix():
     assert "hba1c" in known_codes(kb) and "normal_hba1c" not in known_codes(kb)
 
 
-def test_unknown_codes_and_exposures(atropine_case, kb):
-    assert unknown_codes(atropine_case, kb) == []
-    assert unknown_exposures(atropine_case, kb) == []
+def test_unknown_codes_and_exposures(atropine_case, kb, real_kb):
+    assert unknown_codes(atropine_case, real_kb) == []
+    assert unknown_exposures(atropine_case, real_kb) == []
+    baseline = unknown_codes(atropine_case, kb)  # заглушка знает меньше кодов / stub knows fewer
     case = dict(atropine_case,
                 findings=atropine_case["findings"] + [
                     {"id": "f9", "type": "symptom", "code": "dry_skin", "source": "patient",
                      "reliability": 0.5}],
                 medications=[{"id": "m9", "name": "aspirin", "start": "2026-11-11"}])
-    assert unknown_codes(case, kb) == ["dry_skin"]
+    assert unknown_codes(case, kb) == baseline + ["dry_skin"]
     assert unknown_exposures(case, kb) == ["aspirin"]
 
 

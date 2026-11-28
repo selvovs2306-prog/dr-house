@@ -3,7 +3,7 @@
   "anchor": {
     "disease": "viral_infection",
     "verdict": "rejected",
-    "rank": 3,
+    "rank": 2,
     "unexplained": [
       "f2",
       "f4",
@@ -15,7 +15,7 @@
   "hypotheses": [
     {
       "disease": "anticholinergic_toxicity",
-      "score": 0.983,
+      "score": 0.989,
       "explains": [
         "f1",
         "f2",
@@ -34,27 +34,6 @@
         "According to the KB, atropine_eye_drops causes anticholinergic_toxicity",
         "anticholinergic_toxicity explains 5 of 5 abnormal findings: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
         "Anchor diagnosis viral_infection does not explain blurred_vision, dry_flushed_skin, confusion; its treatment had no effect → rejected"
-      ]
-    },
-    {
-      "disease": "hypertension",
-      "score": 0.006,
-      "explains": [
-        "f2",
-        "f5"
-      ],
-      "contradicts": [],
-      "unexplained": [
-        "f1",
-        "f3",
-        "f4"
-      ],
-      "exposures": [],
-      "missing_exposure": false,
-      "evidence_chain": [
-        "hypertension explains 2 of 5 abnormal findings: blurred_vision, confusion",
-        "hypertension does not explain: tachycardia, fever 37.9C, dry_flushed_skin",
-        "Prior frequency of hypertension: common → small bonus"
       ]
     },
     {
@@ -142,6 +121,30 @@
       ]
     },
     {
+      "disease": "hypertension",
+      "score": 0.0,
+      "explains": [
+        "f2",
+        "f5"
+      ],
+      "contradicts": [
+        "f7"
+      ],
+      "unexplained": [
+        "f1",
+        "f3",
+        "f4"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "hypertension explains 2 of 5 abnormal findings: blurred_vision, confusion",
+        "hypertension does not explain: tachycardia, fever 37.9C, dry_flushed_skin",
+        "Against hypertension: normal_bp_repeated",
+        "Prior frequency of hypertension: common → small bonus"
+      ]
+    },
+    {
       "disease": "chronic_obstructive_pulmonary_disease",
       "score": 0.0,
       "explains": [],
@@ -199,8 +202,8 @@
     "code": "mydriasis",
     "separates": [
       "anticholinergic_toxicity",
-      "hypertension"
+      "viral_infection"
     ],
-    "reason": "mydriasis is expected in anticholinergic_toxicity but not in hypertension"
+    "reason": "mydriasis is expected in anticholinergic_toxicity but not in viral_infection"
   }
 }
