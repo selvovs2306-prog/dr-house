@@ -1,7 +1,7 @@
 {
   "id": "atropine_03",
-  "anchor_diagnosis": "chronic_kidney_disease",          // діагноз, який потрібно пояснити (вимагає експозиції)
-  "ground_truth": "type_2_diabetes_mellitus",           // реальна «фонова» хвороба пацієнта
+  "anchor_diagnosis": "chronic_kidney_disease",          
+  "ground_truth": "type_2_diabetes_mellitus",           
   "patient": { "age": 64, "sex": "F" },
   "symptom_onset": "2026-06-20",
 
