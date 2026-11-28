@@ -1,0 +1,50 @@
+{
+  "case_id": "atropine_01",
+  "anchor": {
+    "disease": "viral_infection",
+    "unexplained": ["f2", "f4", "f5"],
+    "verdict": "holds"
+  },
+  "hypotheses": [
+    {
+      "disease": "viral_infection",
+      "score": 0.46,
+      "explains": ["f1", "f3"],
+      "contradicts": [],
+      "unexplained": ["f2", "f4", "f5"],
+      "evidence_chain": [
+        "Horúčka a zrýchlený tep sú typické pre vírusovú infekciu",
+        "Vírusová infekcia je bežná,",
+        "Nevysvetliteľné: rozmazané videnie, suchá pokožka, zmätenosť."
+      ]
+    },
+    {
+      "disease": "anticholinergic_toxicity",
+      "score": 0.31,
+      "explains": ["f1", "f2", "f3", "f4", "f5"],
+      "contradicts": [],
+      "unexplained": [],
+      "evidence_chain": [
+        "Syndróm vysvetľuje všetkých 5 symptómov",
+        "Príčina otravy sa však nenašla: neexistujú žiadne údaje o liekoch."
+      ]
+    },
+    {
+      "disease": "arrhythmia",
+      "score": 0.23,
+      "explains": ["f1"],
+      "contradicts": [],
+      "unexplained": ["f2", "f3", "f4", "f5"],
+      "evidence_chain": [
+        "Vysvetľuje iba tlkot srdca",
+        "Liečba nepomohla."
+      ]
+    }
+  ],
+  "conflicts": [],
+  "next_best_test": {
+    "code": "medication_history",
+    "label": "Vyžiadajte si lekárenské záznamy pacienta",
+    "separates": ["viral_infection", "anticholinergic_toxicity"]
+  }
+}
