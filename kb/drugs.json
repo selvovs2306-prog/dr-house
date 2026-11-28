@@ -1,0 +1,105 @@
+{
+  "atropine_eye_drops": {
+    "causes": [
+      "anticholinergic_toxicity"
+    ]
+  },
+
+
+  "diphenhydramine": {
+    "causes": [
+      "anticholinergic_toxicity",
+      "arrhythmia"
+    ]
+  },
+
+
+  "tricyclic_antidepressant": {
+    "causes": [
+      "anticholinergic_toxicity",
+      "hypertension"
+    ]
+  },
+
+
+  "scopolamine": {
+    "causes": [
+      "anticholinergic_toxicity"
+    ]
+  },
+
+
+  "lisinopril": {
+    "causes": [
+      "ace_inhibitor_cough"
+    ]
+  },
+
+
+  "enalapril": {
+    "causes": [
+      "ace_inhibitor_cough"
+    ]
+  },
+
+
+  "captopril": {
+    "causes": [
+      "ace_inhibitor_cough"
+    ]
+  },
+
+
+  "ibuprofen": {
+    "causes": [
+      "chronic_kidney_disease",
+      "hypertension"
+    ]
+  },
+
+
+  "pseudoephedrine": {
+    "causes": [
+      "hypertension"
+    ]
+  },
+
+
+  "prednisone": {
+    "_comment": "Steroid-induced diabetes is a secondary form; mapped to type_2_diabetes_mellitus as approximation, verify",
+    "causes": [
+      "hypertension",
+      "type_2_diabetes_mellitus"
+    ]
+  },
+
+
+  "oral_contraceptives": {
+    "causes": [
+      "hypertension"
+    ]
+  },
+
+
+  "azithromycin": {
+    "causes": [
+      "arrhythmia"
+    ]
+  },
+
+
+  "cigarette_smoking": {
+    "_comment": "Non-drug exposure; ask B whether drugs.json may hold exposures",
+    "causes": [
+      "chronic_obstructive_pulmonary_disease"
+    ]
+  },
+
+
+  "occupational_dust_exposure": {
+    "_comment": "Non-drug exposure; ask B whether drugs.json may hold exposures",
+    "causes": [
+      "chronic_obstructive_pulmonary_disease"
+    ]
+  }
+}

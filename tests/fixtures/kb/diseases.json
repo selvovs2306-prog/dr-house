@@ -1,0 +1,24 @@
+{
+  "_note": "Frozen test KB (stub from CLAUDE.md). Unit tests use this so changes to kb/ by role A do not break them. / Замороженный справочник для unit-тестов.",
+  "anticholinergic_toxicity": {
+    "prior": "rare",
+    "requires_exposure": true,
+    "typical": ["tachycardia", "blurred_vision", "mydriasis", "fever", "dry_flushed_skin", "confusion", "urinary_retention"],
+    "against": ["diaphoresis"],
+    "confirm": ["mydriasis", "urinary_retention"]
+  },
+  "viral_infection": {
+    "prior": "common",
+    "requires_exposure": false,
+    "typical": ["fever", "fatigue", "myalgia", "tachycardia"],
+    "against": [],
+    "confirm": ["crp"]
+  },
+  "arrhythmia": {
+    "prior": "common",
+    "requires_exposure": false,
+    "typical": ["tachycardia", "palpitations", "dizziness"],
+    "against": [],
+    "confirm": ["ecg"]
+  }
+}

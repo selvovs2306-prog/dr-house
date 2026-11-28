@@ -1,0 +1,195 @@
+{
+  "case_id": "atropine_01",
+  "anchor": {
+    "disease": "viral_infection",
+    "verdict": "rejected",
+    "rank": 3,
+    "unexplained": [
+      "f2",
+      "f4",
+      "f5"
+    ],
+    "contradicts": [],
+    "treatment_failed": true
+  },
+  "hypotheses": [
+    {
+      "disease": "hypertension",
+      "score": 0.372,
+      "explains": [
+        "f2",
+        "f5"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f1",
+        "f3",
+        "f4"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "hypertension explains 2 of 5 abnormal findings: blurred_vision, confusion",
+        "hypertension does not explain: tachycardia, fever 37.9C, dry_flushed_skin",
+        "Prior frequency of hypertension: common → small bonus",
+        "Anchor diagnosis viral_infection does not explain blurred_vision, dry_flushed_skin, confusion; its treatment had no effect → rejected"
+      ]
+    },
+    {
+      "disease": "anticholinergic_toxicity",
+      "score": 0.226,
+      "explains": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "contradicts": [],
+      "unexplained": [],
+      "exposures": [],
+      "missing_exposure": true,
+      "evidence_chain": [
+        "anticholinergic_toxicity explains 5 of 5 abnormal findings: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "anticholinergic_toxicity requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered",
+        "No cause (exposure) found for anticholinergic_toxicity → capped below hypertension until confirmed; request medication records (source: pharmacy)"
+      ]
+    },
+    {
+      "disease": "viral_infection",
+      "score": 0.199,
+      "explains": [
+        "f1",
+        "f3"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f2",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "viral_infection explains 2 of 5 abnormal findings: tachycardia, fever 37.9C",
+        "viral_infection does not explain: blurred_vision, dry_flushed_skin, confusion",
+        "Treatment symptomatic (for viral_infection) — outcome: no_effect → score lowered",
+        "Prior frequency of viral_infection: common → small bonus"
+      ]
+    },
+    {
+      "disease": "type_2_diabetes_mellitus",
+      "score": 0.104,
+      "explains": [
+        "f2"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f1",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "type_2_diabetes_mellitus explains 1 of 5 abnormal findings: blurred_vision",
+        "type_2_diabetes_mellitus does not explain: tachycardia, fever 37.9C, dry_flushed_skin, confusion",
+        "Prior frequency of type_2_diabetes_mellitus: common → small bonus"
+      ]
+    },
+    {
+      "disease": "arrhythmia",
+      "score": 0.052,
+      "explains": [
+        "f1"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "arrhythmia explains 1 of 5 abnormal findings: tachycardia",
+        "arrhythmia does not explain: blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "Treatment rate_control (for arrhythmia) — outcome: no_effect → score lowered",
+        "Prior frequency of arrhythmia: common → small bonus"
+      ]
+    },
+    {
+      "disease": "chronic_kidney_disease",
+      "score": 0.036,
+      "explains": [],
+      "contradicts": [],
+      "unexplained": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "chronic_kidney_disease does not explain: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "Prior frequency of chronic_kidney_disease: common → small bonus"
+      ]
+    },
+    {
+      "disease": "chronic_obstructive_pulmonary_disease",
+      "score": 0.008,
+      "explains": [],
+      "contradicts": [],
+      "unexplained": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": true,
+      "evidence_chain": [
+        "chronic_obstructive_pulmonary_disease does not explain: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "chronic_obstructive_pulmonary_disease requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered",
+        "Prior frequency of chronic_obstructive_pulmonary_disease: common → small bonus"
+      ]
+    },
+    {
+      "disease": "ace_inhibitor_cough",
+      "score": 0.003,
+      "explains": [],
+      "contradicts": [
+        "f3"
+      ],
+      "unexplained": [
+        "f1",
+        "f2",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": true,
+      "evidence_chain": [
+        "ace_inhibitor_cough does not explain: tachycardia, blurred_vision, dry_flushed_skin, confusion",
+        "Against ace_inhibitor_cough: fever 37.9C",
+        "ace_inhibitor_cough requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered"
+      ]
+    }
+  ],
+  "unscored": [],
+  "conflicts": [],
+  "next_best_test": {
+    "kind": "records",
+    "code": "medication_records",
+    "separates": [
+      "anticholinergic_toxicity",
+      "hypertension"
+    ],
+    "reason": "anticholinergic_toxicity fits the findings but none of its known causes was found in the expected time window; request medication and exposure history (pharmacy / EHR)"
+  }
+}

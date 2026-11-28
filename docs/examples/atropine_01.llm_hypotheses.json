@@ -1,0 +1,98 @@
+{
+  "case_id": "atropine_01",
+  "anchor": {
+    "disease": "viral_infection",
+    "verdict": "doubtful",
+    "rank": 1,
+    "unexplained": [
+      "f2",
+      "f4",
+      "f5"
+    ],
+    "contradicts": [],
+    "treatment_failed": true
+  },
+  "hypotheses": [
+    {
+      "disease": "viral_infection",
+      "score": 0.536,
+      "explains": [
+        "f1",
+        "f3"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f2",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "viral_infection explains 2 of 5 abnormal findings: tachycardia, fever 37.9C",
+        "viral_infection does not explain: blurred_vision, dry_flushed_skin, confusion",
+        "Treatment symptomatic (for viral_infection) — outcome: no_effect → score lowered",
+        "Prior frequency of viral_infection: common → small bonus",
+        "Anchor diagnosis viral_infection leads, but does not explain blurred_vision, dry_flushed_skin, confusion; its treatment had no effect → doubtful"
+      ]
+    },
+    {
+      "disease": "anticholinergic_toxicity",
+      "score": 0.325,
+      "explains": [
+        "f1",
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "contradicts": [],
+      "unexplained": [],
+      "exposures": [],
+      "missing_exposure": true,
+      "evidence_chain": [
+        "anticholinergic_toxicity explains 5 of 5 abnormal findings: tachycardia, blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "anticholinergic_toxicity requires an exposure, but none of its known causes (medication or other exposure) was found in the expected time window before 2026-11-12 → score lowered",
+        "No cause (exposure) found for anticholinergic_toxicity → capped below viral_infection until confirmed; request medication records (source: pharmacy)"
+      ]
+    },
+    {
+      "disease": "arrhythmia",
+      "score": 0.139,
+      "explains": [
+        "f1"
+      ],
+      "contradicts": [],
+      "unexplained": [
+        "f2",
+        "f3",
+        "f4",
+        "f5"
+      ],
+      "exposures": [],
+      "missing_exposure": false,
+      "evidence_chain": [
+        "arrhythmia explains 1 of 5 abnormal findings: tachycardia",
+        "arrhythmia does not explain: blurred_vision, fever 37.9C, dry_flushed_skin, confusion",
+        "Treatment rate_control (for arrhythmia) — outcome: no_effect → score lowered",
+        "Prior frequency of arrhythmia: common → small bonus"
+      ]
+    }
+  ],
+  "unscored": [
+    {
+      "disease": "lyme_disease",
+      "reason": "not in KB: no data on which findings this disease explains"
+    }
+  ],
+  "conflicts": [],
+  "next_best_test": {
+    "kind": "records",
+    "code": "medication_records",
+    "separates": [
+      "anticholinergic_toxicity",
+      "viral_infection"
+    ],
+    "reason": "anticholinergic_toxicity fits the findings but none of its known causes was found in the expected time window; request medication and exposure history (pharmacy / EHR)"
+  }
+}
