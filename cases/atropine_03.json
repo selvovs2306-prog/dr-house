@@ -1,32 +1,77 @@
 {
   "id": "atropine_03",
-  "anchor_diagnosis": "type_2_diabetes_mellitus",
-  "ground_truth": "chronic_kidney_disease",
-  "patient": {"age": 64, "sex": "F"},
+  "anchor_diagnosis": "chronic_kidney_disease",          // діагноз, який потрібно пояснити (вимагає експозиції)
+  "ground_truth": "type_2_diabetes_mellitus",           // реальна «фонова» хвороба пацієнта
+  "patient": { "age": 64, "sex": "F" },
   "symptom_onset": "2026-06-20",
+
   "findings": [
-    {"id": "f1", "type": "symptom", "code": "fatigue",     "source": "patient", "reliability": 0.8},
-    {"id": "f2", "type": "symptom", "code": "nocturia",    "source": "patient", "reliability": 0.8},
-    {"id": "f3", "type": "symptom", "code": "polyuria",    "source": "patient", "reliability": 0.7},
-    {"id": "f4", "type": "symptom", "code": "leg_edema",   "source": "exam",    "reliability": 0.9},
-    {"id": "f5", "type": "symptom", "code": "elevated_bp", "value": "152/94", "unit": "mmHg", "source": "exam", "reliability": 0.9},
-    {"id": "f6", "type": "symptom", "code": "foamy_urine", "source": "patient", "reliability": 0.6},
-    {"id": "f7", "type": "symptom", "code": "nausea",      "source": "patient", "reliability": 0.4},
-    {"id": "f8", "type": "history", "code": "family_history_diabetes", "source": "patient", "reliability": 0.9},
-    {"id": "f9", "type": "history", "code": "denies_excessive_thirst", "source": "patient", "reliability": 0.7}
+    { "id": "f1", "type": "symptom", "code": "fatigue",        "source": "patient", "reliability": 0.8 },
+    { "id": "f2", "type": "symptom", "code": "nocturia",       "source": "patient", "reliability": 0.8 },
+    { "id": "f3", "type": "symptom", "code": "polyuria",       "source": "patient", "reliability": 0.7 },
+    { "id": "f4", "type": "symptom", "code": "leg_edema",      "source": "exam",    "reliability": 0.9 },
+    { "id": "f5", "type": "symptom", "code": "elevated_bp",    "value": "152/94", "unit": "mmHg", "source": "exam", "reliability": 0.9 },
+    { "id": "f6", "type": "symptom", "code": "foamy_urine",    "source": "patient", "reliability": 0.6 },
+    { "id": "f7", "type": "symptom", "code": "nausea",         "source": "patient", "reliability": 0.4 },
+    { "id": "f8",  "type": "history",  "code": "family_history_diabetes", "source": "patient", "reliability": 0.9 },
+    { "id": "f9",  "type": "finding", "code": "excessive_thirst", "present": false, "source": "patient", "reliability": 0.7 },
+    { "id": "f10", "type": "lab",     "code": "egfr",            "value": 48,  "unit": "mL/min/1.73m2", "present": true, "source": "lab", "reliability": 0.95 },
+    { "id": "f11", "type": "lab",     "code": "acr",             "value": 120, "unit": "mg/g",              "present": true, "source": "lab", "reliability": 0.95 },
+    { "id": "f12", "type": "finding","code": "normal_egfr",     "present": false, "source": "lab", "reliability": 0.9 },
+    { "id": "f13", "type": "finding","code": "normal_acr",      "present": false, "source": "lab", "reliability": 0.9 }
   ],
+
   "medications": [
-    {"name": "vitamin_d", "start": "2025-10-01", "source": "patient", "reliability": 0.8}
+    {
+      "id": "m001",
+      "type": "medication",
+      "name": "vitamin_d",
+      "start": "2025-10-01",
+      "dose": "1000 IU",
+      "route": "oral",
+      "frequency": "daily",
+      "source": "patient",
+      "reliability": 0.8
+    },
+    {
+      "id": "m002",
+      "type": "medication",
+      "name": "ibuprofen",
+      "start": "2023-03-01",
+      "dose": "400 mg",
+      "route": "oral",
+      "frequency": "tid",
+      "source": "pharmacy",
+      "reliability": 0.7
+    }
   ],
+
+  "exposures": [
+
+    {
+      "id": "e001",
+      "type": "exposure",
+      "name": "ibuprofen",
+      "start": "2023-03-01",
+      "source": "pharmacy",
+      "reliability": 0.7
+    }
+  ],
+
   "treatments": [
-    {"for": "type_2_diabetes_mellitus", "name": "diet_and_exercise_plan", "outcome": "no_effect"},
-    {"for": "hypertension", "name": "salt_restriction", "outcome": "no_effect"}
+    {
+      "for": "type_2_diabetes_mellitus",
+      "name": "diet_and_exercise_plan",
+      "outcome": "no_effect",
+      "date": "2026-06-20"
+    },
+    {
+      "for": "hypertension",
+      "name": "salt_restriction",
+      "outcome": "no_effect",
+      "date": "2026-06-20"
+    }
   ],
-  "hidden_findings": [
-    {"id": "m1", "type": "medication", "name": "ibuprofen", "start": "2023-03-01", "source": "pharmacy", "reliability": 0.7},
-    {"id": "m2", "type": "lab", "code": "hba1c",           "value": 5.4, "unit": "%",              "source": "lab", "reliability": 0.95},
-    {"id": "m3", "type": "lab", "code": "fasting_glucose", "value": 5.0, "unit": "mmol/L",         "source": "lab", "reliability": 0.95},
-    {"id": "m4", "type": "lab", "code": "egfr",            "value": 48,  "unit": "mL/min/1.73m2",  "source": "lab", "reliability": 0.95},
-    {"id": "m5", "type": "lab", "code": "acr",             "value": 120, "unit": "mg/g",           "source": "lab", "reliability": 0.95}
-  ]
+
+  "hidden_findings": []
 }

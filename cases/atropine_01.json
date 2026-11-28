@@ -12,12 +12,25 @@
     {"id": "f5", "type": "symptom", "code": "confusion",        "source": "exam",    "reliability": 0.85},
     {"id": "f6", "type": "history", "code": "denies_new_medications", "source": "patient", "reliability": 0.6}
   ],
-  "medications": [],
-  "treatments": [
-    {"for": "viral_infection", "name": "symptomatic", "outcome": "no_effect"},
-    {"for": "arrhythmia",      "name": "rate_control", "outcome": "no_effect"}
+  "medications": [
+    {
+      "id": "m001",
+      "type": "medication",
+      "name": "atropine_eye_drops",
+      "start": "2026-11-10",
+      "dose": "1 drop",
+      "route": "ocular",
+      "frequency": "bid",
+      "source": "pharmacy",
+      "reliability": 0.95
+    }
   ],
-  "hidden_findings": [
-    {"id": "m1", "type": "medication", "name": "atropine_eye_drops", "start": "2026-11-10", "source": "pharmacy", "reliability": 0.95}
-  ]
+  "exposures": [
+    {"id":"e001","type":"exposure","name":"atropine_eye_drops","start":"2026-11-10","source":"pharmacy","reliability":0.95}
+  ],
+  "treatments": [
+    {"for": "viral_infection", "name": "symptomatic",   "outcome": "no_effect", "date":"2026-11-12"},
+    {"for": "arrhythmia",      "name": "rate_control", "outcome": "no_effect", "date":"2026-11-12"}
+  ],
+  "hidden_findings": []
 }
