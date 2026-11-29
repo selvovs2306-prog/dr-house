@@ -336,10 +336,22 @@ with col_case:
         case_id = "doctor_note"
         st.caption("Custom input · Review extracted findings before opening the board")
 
+# Every action (add / reset) and every patient switch bumps the number.
+# The number is part of the board container key, so React rebuilds the board
+# instead of patching old text nodes (which is why the Score figure got stuck).
+def _bump_render():
+    st.session_state["render_seq"] = st.session_state.get("render_seq", 0) + 1
+
+
+if st.session_state.get("last_case_id") != case_id:
+    st.session_state["last_case_id"] = case_id
+    _bump_render()
+
 def on_add(cid, ids):
     """Обработчик кнопки: выполняется ДО перерисовки, поэтому экран сразу актуален.
     Button callback: runs BEFORE the rerun, so the screen is up to date at once.
     """
+    _bump_render()
     try:
         backend.add_finding(cid, ids)
     except backend.BackendError as exc:
@@ -347,6 +359,7 @@ def on_add(cid, ids):
 
 
 def on_reset(cid):
+    _bump_render()
     try:
         backend.reset(cid)
     except backend.BackendError as exc:
@@ -458,7 +471,12 @@ else:
 case = data["case"]
 result = data["result"]
 revealed = set(case.get("revealed", []))
-previous = data.get("previous_scores", {})
+
+# After Reset the engine may still return previous_scores from the last run;
+# in the initial state the "before/after" block must not be shown, because it
+# reads as a stuck score. The engine's scores and ranking are untouched.
+previous = data.get("previous_scores", {}) if revealed else {}
+
 # Compare display positions using supplied scores; never alter the engine ranking.
 # Сравниваем места для отображения; порядок и баллы движка не меняем.
 previous_ranks = {name: position for position, (name, _) in enumerate(
@@ -516,16 +534,27 @@ def evidence_html(text):
     pieces.append(escape(str(text)[start:]))
     return "".join(pieces)
 
-
-# Ключ контейнера меняется при каждом новом состоянии → React строит доску заново,
-# а не правит текст на месте. Иначе переводчик страницы показывает старые числа.
 # The container key changes with every state → React rebuilds the board instead of
 # patching text in place; otherwise a page translator keeps showing stale numbers.
-board_key = "board-" + "-".join([case_id] + sorted(revealed))
+# The hash of the scores is part of the key too: any change of percentages rebuilds
+# the board, even when no extra data was revealed.
+scores_sig = sha256("|".join(
+    f"{h.get('disease')}:{round(h.get('score', 0) * 100)}"
+    for h in result.get("hypotheses", [])
+).encode("utf-8")).hexdigest()[:10]
+
+board_key = "-".join([
+    "board",
+    case_id,
+    str(st.session_state.get("render_seq", 0)),
+    scores_sig,
+    *sorted(revealed),
+])
 if input_mode == "Doctor's note":
     board_key += "-" + sha256(repr(signature).encode("utf-8")).hexdigest()[:12]
+
 with st.container(key=board_key):
-    # ----------  Фаза / Phase ---------------------------------------
+        # ----------  Фаза / Phase ---------------------------------------
     if revealed:
         added = ", ".join(sorted({source_text(BY_ID[i].get("source")) for i in revealed if i in BY_ID}))
         st.markdown(
