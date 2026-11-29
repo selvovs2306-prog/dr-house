@@ -22,7 +22,7 @@ Opens at http://localhost:8501.
   and set `DR_HOUSE_API_URL=http://127.0.0.1:8000` before starting Streamlit.
 
 Both modes return the same payload: `case` (public patient, no `ground_truth`,
-hidden data only as `hidden_available`), `result` (engine contract, see `CLAUDE.md`),
+hidden data only as `hidden_available`), `result` (engine output, see `docs/examples/`),
 `previous_scores`, `warnings`, `explanation_text`.
 
 ## Files

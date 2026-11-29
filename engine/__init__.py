@@ -1,8 +1,8 @@
 """Dr. House — детерминированный движок рассуждений (без LLM и сети).
 Dr. House — deterministic reasoning engine (no LLM, no network).
 
-Публичное API для роли C — см. docs/ENGINE_API.md.
-Public API for role C — see docs/ENGINE_API.md.
+Принципы работы — см. docs/FEATURES.md, примеры ответа — docs/examples/.
+How it works — see docs/FEATURES.md, example outputs — docs/examples/.
 """
 
 from engine.diagnose import diagnose

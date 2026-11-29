@@ -1,5 +1,5 @@
 {
-  "_note": "Frozen test KB (stub from CLAUDE.md). Unit tests use this so changes to kb/ by role A do not break them. / Замороженный справочник для unit-тестов.",
+  "_note": "Frozen test KB (early stub). Unit tests use this so changes to kb/ by role A do not break them. / Замороженный справочник для unit-тестов.",
   "anticholinergic_toxicity": {
     "prior": "rare",
     "requires_exposure": true,

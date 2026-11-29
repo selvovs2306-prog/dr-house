@@ -76,7 +76,8 @@ engine explains why.
 
 ## Docs
 
-- `CLAUDE.md` — engine contract (input, knowledge base, output) and algorithm
-- `docs/ENGINE_API.md` — how the server uses the engine, API routes
-- `docs/ROLE_A_GUIDE.md` — how to write cases and the knowledge base
+- `docs/FEATURES.md` — all features and the principles behind them
+- `docs/SOURCES.md` — medical references behind the knowledge base
+- `docs/RESULTS.md`, `docs/SENSITIVITY.md` — evaluation results and weight sensitivity
+- `docs/examples/` — example engine outputs
 - `ui/README.md` — the interface
