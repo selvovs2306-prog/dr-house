@@ -363,3 +363,52 @@ def test_rule_based_date_overrides_llm_date(llm_on, monkeypatch):
     monkeypatch.setattr(llm, "chat", lambda m, **kw: reply)
     parsed = store.parse_text("Dry cough. Started lisinopril 4 weeks ago.", "2026-11-20", "2026-11-28")
     assert [(m["name"], m["start"]) for m in parsed["medications"]] == [("lisinopril", "2026-10-31")]
+
+
+# --- якорь и лечение из записки / anchor and treatments from the note ---------------
+
+from api import clinparse
+
+DISEASES = known_diseases(KB)
+
+
+@pytest.mark.parametrize("text, anchor, treatments", [
+    ("Suspected viral infection, antibiotics didn't help.", "viral_infection",
+     [("viral_infection", "antibiotics", "no_effect")]),
+    ("Treated as arrhythmia with a beta blocker, no effect.", "arrhythmia",
+     [("arrhythmia", "rate_control", "no_effect")]),
+    ("Врачи думали, что это вирусная инфекция. Антибиотики не помогли.", "viral_infection",
+     [("viral_infection", "antibiotics", "no_effect")]),
+    ("Salt restriction helped.", None, [("hypertension", "salt_restriction", "improved")]),
+    ("Fever and cough.", None, []),
+])
+def test_clinical_context(text, anchor, treatments):
+    r = clinparse.parse_clinical_context(text, DISEASES)
+    assert r["anchor_diagnosis"] == anchor
+    assert [(t["for"], t["name"], t["outcome"]) for t in r["treatments"]] == treatments
+
+
+def test_note_anchor_and_treatment_reach_engine():
+    note = ("Racing heart, blurred vision, fever 37.9, dry flushed skin, confusion. "
+            "Suspected viral infection, antibiotics didn't help.")
+    parsed = store.parse_text(note, "2026-11-12")
+    assert parsed["anchor_diagnosis"] == "viral_infection"
+    case = {"id": "note", "symptom_onset": "2026-11-12", "findings": parsed["findings"],
+            "anchor_diagnosis": parsed["anchor_diagnosis"], "treatments": parsed["treatments"]}
+    anchor = store.diagnose_custom(case)["result"]["anchor"]
+    assert anchor["disease"] == "viral_infection" and anchor["treatment_failed"] is True
+    assert anchor["verdict"] in ("doubtful", "rejected")
+
+
+def test_llm_anchor_and_treatments_validated(llm_on, monkeypatch):
+    reply = json.dumps({"findings": [], "anchor_diagnosis": "viral_infection", "treatments": [
+        {"for": "viral_infection", "name": "Antibiotics", "outcome": "no_effect"},
+        {"for": "lyme_disease", "name": "doxycycline", "outcome": "no_effect"},
+        {"for": "arrhythmia", "name": "rate control", "outcome": "maybe"}]})
+    monkeypatch.setattr(llm, "chat", lambda m, **kw: reply)
+    r = llm.llm_parse_note("note", CODES, LABELS, DISEASES)
+    assert r["anchor_diagnosis"] == "viral_infection"
+    assert r["treatments"] == [{"for": "viral_infection", "name": "antibiotics", "outcome": "no_effect"}]
+    bad = json.dumps({"findings": [], "anchor_diagnosis": "lyme_disease"})
+    monkeypatch.setattr(llm, "chat", lambda m, **kw: bad)
+    assert llm.llm_parse_note("note", CODES, LABELS, DISEASES)["anchor_diagnosis"] is None

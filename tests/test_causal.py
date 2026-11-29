@@ -10,7 +10,7 @@ from engine.scoring import match_findings
 KB = {
     "diseases": {
         "diabetes": {"prior": "common", "requires_exposure": False, "typical": ["polyuria"],
-                     "against": [], "confirm": ["hba1c"]},
+                     "against": [], "confirm": ["hba1c", "glucose"]},
         "kidney": {"prior": "common", "requires_exposure": False,
                    "typical": ["polyuria", "edema", "egfr_low"], "against": [], "confirm": [],
                    "can_be_caused_by": ["diabetes"]},
@@ -55,16 +55,30 @@ def _case(extra=()):
             "findings": FINDINGS + list(extra)}
 
 
+def test_root_cause_needs_two_confirm_tests():
+    one = diagnose(_case([_f("h1", "hba1c", "lab")]), KB)
+    assert one["hypotheses"][0]["disease"] == "kidney"
+    diabetes = next(h for h in one["hypotheses"] if h["disease"] == "diabetes")
+    assert any("Only one line of evidence" in line for line in diabetes["evidence_chain"])
+
+
 def test_root_cause_outranks_its_consequence():
     before = diagnose(_case(), KB)
     assert before["hypotheses"][0]["disease"] == "kidney"
-    after = diagnose(_case([_f("h1", "hba1c", "lab")]), KB)
+    after = diagnose(_case([_f("h1", "hba1c", "lab"), _f("h2", "glucose", "lab")]), KB)
     top = after["hypotheses"][0]
     assert top["disease"] == "diabetes"
-    assert set(top["explains"]) == {"f1", "f2", "f3", "h1"} and top["unexplained"] == []
+    assert set(top["explains"]) == {"f1", "f2", "f3", "h1", "h2"} and top["unexplained"] == []
     assert any("can cause kidney" in line for line in top["evidence_chain"])
     assert any("consequence, not the root cause" in line for line in top["evidence_chain"])
     assert after["anchor"]["verdict"] == "rejected"
+
+
+def test_inherited_findings_min_support():
+    findings = FINDINGS + [_f("h1", "hba1c", "lab")]
+    inherited, used, support = inherited_findings("diabetes", KB["diseases"], findings,
+                                                  {"f1", "h1"}, match_findings, 2)
+    assert inherited == used == [] and [f["id"] for f in support] == ["h1"]
 
 
 def test_validate_kb_can_be_caused_by():
@@ -74,3 +88,13 @@ def test_validate_kb_can_be_caused_by():
     errors = validate_kb(bad)
     assert any("unknown disease 'ghost'" in e for e in errors)
     assert any("itself" in e for e in errors)
+
+
+def test_known_cause_counts_as_second_evidence():
+    findings = FINDINGS + [_f("h1", "hba1c", "lab")]
+    inherited, used, _ = inherited_findings("diabetes", KB["diseases"], findings, {"f1", "h1"},
+                                            match_findings, 2, extra_support=1)
+    assert used == ["kidney"] and [f["id"] for f in inherited] == ["f2", "f3"]
+    none, _, _ = inherited_findings("diabetes", KB["diseases"], FINDINGS, {"f1"},
+                                    match_findings, 2, extra_support=1)
+    assert none == []  # без теста нельзя / a positive test is always required

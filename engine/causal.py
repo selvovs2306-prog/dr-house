@@ -29,17 +29,24 @@ def direct_support(kb_entry, findings):
     return [f for f in findings if is_abnormal(f) and f.get("code") in confirm]
 
 
-def inherited_findings(disease, kb_diseases, findings, own_ids, match):
+def inherited_findings(disease, kb_diseases, findings, own_ids, match, min_support=1,
+                       extra_support=0):
     """Находки, которые первопричина объясняет через свои последствия.
     Findings the root cause explains through its consequences.
 
+    min_support — сколько независимых доводов нужно, чтобы назвать болезнь первопричиной:
+    разные положительные тесты из confirm + extra_support (например, 1 за найденную причину —
+    лекарство/воздействие). Нужен хотя бы один положительный тест.
+    min_support — how many independent lines of evidence are needed to call the disease a
+    root cause: different positive confirm tests + extra_support (e.g. 1 for a found cause —
+    a medication/exposure). At least one positive test is always required.
     match — функция match_findings (передаётся, чтобы не было циклического импорта).
     match is match_findings (passed in to avoid a circular import).
     Возвращает (inherited, consequences, support). / Returns (inherited, consequences, support).
     """
     support = direct_support(kb_diseases[disease], findings)
-    if not support:
-        return [], [], []
+    if not support or len({f["code"] for f in support}) + extra_support < max(min_support, 1):
+        return [], [], support
     against = set(kb_diseases[disease].get("against", []))
     inherited, used, seen = [], [], set(own_ids)
     for consequence in consequences_of(disease, kb_diseases):

@@ -28,7 +28,7 @@ Dr. House is a decision-support board for doctors (synthetic data only, not a me
 - **Challenges the initial diagnosis** with a clear verdict — *supported*, *doubtful* or *rejected* — and says why ("does not explain blurred vision and dry skin; treatment had no effect").
 - **Looks for causes in time**: a medication or exposure only counts if it started inside the right window before the symptoms (atropine 1–4 days, ACE inhibitors 10–30 days, smoking years).
 - **Catches conflicting sources**: "patient denies new medications" vs a pharmacy record lowers trust in the patient's statements.
-- **Finds root causes, not just labels**: diabetes confirmed by HbA1c is ranked above the kidney disease it causes.
+- **Finds root causes, not just labels**: diabetes confirmed by two tests (or a test plus a known cause) is ranked above the kidney disease it causes — one test alone only triggers "a second test is needed".
 - **Asks for the missing evidence**: if a toxic syndrome fits but no cause is known, it doesn't guess — it recommends requesting pharmacy records. One click adds them and the ranking updates live.
 - **Shows a step-by-step evidence chain** with concrete facts and dates for every conclusion.
 - **Reads free-text doctor's notes** (English, Russian, Slovak): symptoms, absent signs ("no sweating"), normal tests, age, sex, and medications with their start dates.
@@ -39,7 +39,7 @@ Dr. House is a decision-support board for doctors (synthetic data only, not a me
 - **LLM layer:** open models on the PERUN supercomputer (TU Košice) through an OpenAI-compatible API (`gpt-oss-120b`). The LLM only translates text into knowledge-base codes, retells the engine's result and suggests extra conditions. Every LLM output is validated: invented codes are dropped, dates are computed by code, and an explanation that contradicts the engine's ranking is rejected.
 - **Offline fallback:** a rule-based parser built automatically from the knowledge base (synonyms, negations, dates), so the demo works without internet.
 - **Server:** FastAPI. **Interface:** Streamlit — a three-column board (patient · hypotheses · evidence chain) with rank-change animations.
-- **Quality:** 165 automated tests, an evaluation suite with corrupted copies of every case, blind cases from a teammate, and a weight-sensitivity analysis.
+- **Quality:** 175 automated tests, an evaluation suite with corrupted copies of every case, blind cases from a teammate, and a weight-sensitivity analysis.
 
 ## Challenges we ran into
 - **Making the engine wait for evidence.** A toxic syndrome explained every symptom and won even without any cause. We added an exposure gate: a cause-less hypothesis can't lead — the system asks for records instead.
@@ -49,8 +49,8 @@ Dr. House is a decision-support board for doctors (synthetic data only, not a me
 - **Real-world UI bugs:** browser translators crashed the React-based UI, and dark OS themes made inputs unreadable — both fixed.
 
 ## Accomplishments that we're proud of
-- On 20 synthetic cases the true cause is **#1 in 95%** and **in the top-3 in 100%** once all data is in — and it stays at that level with missing findings, a misleading symptom, unreliable sources, an old medication outside its window, and even **a wrong medication inside its window**.
-- **Anchoring bias:** the wrong initial diagnosis was rejected in **17 of 17** cases, the correct one was kept in **3 of 3** control cases, and when the cause itself (a medication) was hidden, the engine **waited for it and then found it in 5 of 5** cases.
+- On 20 synthetic cases the true cause is **#1 in 100%** once all data is in — and it stays at 95–100% with missing findings, a misleading symptom, unreliable sources, an old medication outside its window, and even **a wrong medication inside its window**.
+- **Anchoring bias:** the wrong initial diagnosis was rejected in **17 of 17** cases, the correct one was kept in **3 of 3** control cases, when the cause itself (a medication) was hidden, the engine **waited for it and then found it in 5 of 5** cases, and it found the cause after hidden data arrived in **14 of 14**.
 - **Blind cases** written by a teammate and never used for tuning: true cause in the **top-3 in 100%**.
 - **6 of 8 scoring weights** can be halved or doubled without changing any metric, and no weight change costs more than 1% — the results come from the reasoning, not from tuned numbers.
 - A fully explainable pipeline from a free-text note to a ranked, evidence-backed root cause, working with or without an LLM.

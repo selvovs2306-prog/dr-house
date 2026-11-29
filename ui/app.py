@@ -421,6 +421,19 @@ if input_mode == "Doctor's note":
         st.markdown(f"<div class='note-review'><div class='note-review-title'>Medications and exposures · "
                     f"{len(records_from_note)}</div><div class='review-chips'>{med_chips}</div></div>",
                     unsafe_allow_html=True)
+    # Предполагаемый диагноз врачей и прошлое лечение. / Suspected diagnosis and past treatment.
+    context_chips = ""
+    if parsed.get("anchor_diagnosis"):
+        context_chips += (f"<span class='review-chip'>{escape(L(parsed['anchor_diagnosis']))}"
+                          "<small>Initial diagnosis</small></span>")
+    for t in parsed.get("treatments", []):
+        outcome = OUTCOME_TEXT.get(t["outcome"], t["outcome"])
+        context_chips += (f"<span class='review-chip'>{escape(L(t['name']))} · {escape(outcome)}"
+                          f"<small>Treatment for {escape(L(t['for']))}</small></span>")
+    if context_chips:
+        st.markdown("<div class='note-review'><div class='note-review-title'>Initial diagnosis and "
+                    f"treatment so far</div><div class='review-chips'>{context_chips}</div></div>",
+                    unsafe_allow_html=True)
     unknown = parsed.get("unknown", [])
     if unknown:
         st.warning("Unrecognised fragments are excluded from the board. Review them before continuing.")
@@ -434,7 +447,7 @@ if input_mode == "Doctor's note":
                        "anchor_diagnosis": parsed.get("anchor_diagnosis"),
                        "medications": parsed.get("medications", []),
                        "exposures": parsed.get("exposures", []),
-                       "treatments": [], "hidden_findings": []}
+                       "treatments": parsed.get("treatments", []), "hidden_findings": []}
         st.session_state.pop("doctor_note_result", None)
         try:
             st.session_state["doctor_note_result"] = backend.diagnose_custom(custom_case, parsed.get("hypotheses"))

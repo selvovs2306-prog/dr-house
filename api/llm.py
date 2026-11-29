@@ -149,7 +149,10 @@ Return ONLY a JSON object, no prose:
                    "days_before_onset": <int or null>, "days_ago": <int or null>,
                    "date": "<YYYY-MM-DD or null>", "source": "patient" | "pharmacy" | "ehr"}}],
   "unknown": ["<fragments describing clinical facts that match no code>"],
-  "suggested_diseases": ["<0-3 codes from: {diseases}>"]}}
+  "suggested_diseases": ["<0-3 codes from: {diseases}>"],
+  "anchor_diagnosis": "<the doctors' suspected / working diagnosis as a code from: {diseases}, or null>",
+  "treatments": [{{"for": "<code from: {diseases}>", "name": "<short snake_case name>",
+                  "outcome": "no_effect" | "improved"}}]}}
 Medications and exposures — use ONLY these codes (code: meaning):
 {drugs}
 Rules:
@@ -163,6 +166,10 @@ Rules:
   "3 weeks ago" → days_ago 21; "smoker for 20 years" → days_ago 7300; an exact date → date.
   "source": "pharmacy" if pharmacy records mention it, "ehr" for medical records, else "patient".
   Do not list a medication the note says is NOT taken.
+- "anchor_diagnosis": only if the note says what doctors suspect or treated it as
+  ("suspected viral infection", "treated as arrhythmia"); otherwise null.
+- "treatments": only treatments already given with a stated result ("antibiotics didn't help"
+  → no_effect); "for" is the disease the treatment targeted.
 - Never invent codes. Never add findings that are not in the note."""
 
 
@@ -242,9 +249,20 @@ def llm_parse_note(text, known_codes, labels, diseases, drugs=(), exposure_codes
                        "type": "exposure" if is_exposure else "medication", "name": name,
                        "label": labels.get(name, name), "start": start, "source": source,
                        "reliability": 0.95 if source in ("pharmacy", "ehr") else 0.7})
+    # Якорь и лечение — только коды справочника. / Anchor and treatments — KB codes only.
+    disease_set = set(diseases)
+    anchor = data.get("anchor_diagnosis") if data.get("anchor_diagnosis") in disease_set else None
+    treatments, seen_tr = [], set()
+    for t in data.get("treatments") or []:
+        name = to_code(t.get("name", ""))
+        if (t.get("for") in disease_set and t.get("outcome") in ("no_effect", "improved")
+                and name and name not in seen_tr):
+            seen_tr.add(name)
+            treatments.append({"for": t["for"], "name": name, "outcome": t["outcome"]})
     return {"findings": findings, "unknown": [str(u) for u in unknown if str(u).strip()],
             "patient": patient, "suggested_diseases": suggested, "medications": meds,
-            "exposures": exposures, "unresolved": unresolved}
+            "exposures": exposures, "unresolved": unresolved,
+            "anchor_diagnosis": anchor, "treatments": treatments}
 
 
 EXPLAIN_PROMPT = """You explain the result of a deterministic diagnostic reasoning engine
