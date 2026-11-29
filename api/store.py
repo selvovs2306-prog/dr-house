@@ -18,7 +18,7 @@ from engine import (ValidationError, diagnose as engine_diagnose, known_codes, k
                     known_exposures, load_case, load_kb, prepare_case, public_case,
                     reveal_hidden, unknown_codes, unknown_exposures)
 
-from . import llm, medparse, textparse
+from . import clinparse, llm, medparse, textparse
 from .labels import all_labels, label
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -274,6 +274,8 @@ def parse_text(text, onset=None, today=None):
     meds = medparse.parse_medications(text, drugs, labels, exposure_codes, onset, today)
     keywords.update(medications=meds["medications"], exposures=meds["exposures"],
                     unresolved=meds["unresolved"])
+    # Предполагаемый диагноз врачей и прошлое лечение. / Suspected diagnosis and past treatment.
+    keywords.update(clinparse.parse_clinical_context(text, known_diseases(KB)))
     reason = "LLM not configured"
     parsed = None
     if llm.is_enabled():
@@ -333,6 +335,14 @@ def merge_findings(primary, extra):
                              if not any(all_labels("en").get(d) == n for d in dated)]
     for key, value in extra.get("patient", {}).items():
         primary.setdefault("patient", {}).setdefault(key, value)
+    if not primary.get("anchor_diagnosis") and extra.get("anchor_diagnosis"):
+        primary["anchor_diagnosis"] = extra["anchor_diagnosis"]
+        added.append(f"anchor {extra['anchor_diagnosis']}")
+    have_tr = {t["name"] for t in primary.get("treatments", [])}
+    for t in extra.get("treatments", []):
+        if t["name"] not in have_tr:
+            primary.setdefault("treatments", []).append(t)
+            added.append(t["name"])
     return added
 
 
