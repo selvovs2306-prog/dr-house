@@ -25,6 +25,9 @@ class Weights:
     # Нормальный результат главного теста болезни (normal_bp, нормальный hba1c) её почти
     # исключает. / A normal result of a disease's defining test nearly rules it out.
     rule_out: float = 3.0
+    # Сколько разных положительных тестов нужно, чтобы назвать болезнь первопричиной.
+    # How many different positive tests are needed to call a disease a root cause.
+    root_cause_min_confirm: int = 2
     # Температура softmax: >1 — проценты мягче (порядок гипотез не меняется).
     # Softmax temperature: >1 makes percentages softer (the ranking does not change).
     temperature: float = 2.0
@@ -141,11 +144,18 @@ def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
     """
     findings = case["findings"]
     explains, contradicts, unexplained = match_findings(kb_entry, findings)
-    inherited, consequences, support = [], [], []
+    inherited, consequences, support, pending = [], [], [], []
     if kb_diseases:
         own_ids = {f["id"] for f in explains + contradicts}
+        has_cause = 1 if exposures_for(disease, exposures) else 0
         inherited, consequences, support = inherited_findings(
-            disease, kb_diseases, findings, own_ids, match_findings)
+            disease, kb_diseases, findings, own_ids, match_findings,
+            weights.root_cause_min_confirm, has_cause)
+        if support and not inherited:
+            # Одного теста мало: какие последствия болезнь объяснила бы при втором тесте?
+            # One test is not enough: which consequences would a second test unlock?
+            _, pending, _ = inherited_findings(disease, kb_diseases, findings, own_ids,
+                                               match_findings, 1)
         inherited_ids = {f["id"] for f in inherited}
         explains = explains + inherited
         unexplained = [f for f in unexplained if f["id"] not in inherited_ids]
@@ -167,9 +177,16 @@ def score_hypothesis(disease, kb_entry, case, exposures, onset, multipliers,
     if own_exposures:
         raw += weights.gamma
 
+    if support and not inherited and kb_diseases and pending:
+        chain.append(
+            f"Only one line of evidence for {disease} ({_codes(support)}) → not enough to "
+            f"call it the root cause of {', '.join(pending)}; a second confirm test or a known "
+            f"cause is needed"
+        )
     if inherited:
         chain.append(
-            f"Positive {_codes(support)} confirms {disease}; according to the KB, "
+            f"Positive {_codes(support)}{' and a known cause' if has_cause else ''} confirm "
+            f"{disease}; according to the KB, "
             f"{disease} can cause {', '.join(consequences)} → it also explains "
             f"{_codes(inherited)}"
         )
