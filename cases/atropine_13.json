@@ -1,0 +1,25 @@
+{
+  "id": "atropine_13",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "anticholinergic_toxicity",
+  "patient": {"age": 52, "sex": "M"},
+  "symptom_onset": "2026-12-05",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "fever", "value": 37.8, "unit": "C", "source": "exam", "reliability": 0.9},
+    {"id": "f2", "type": "symptom", "code": "tachycardia", "source": "exam", "reliability": 0.9},
+    {"id": "f3", "type": "symptom", "code": "sore_throat", "source": "patient", "reliability": 0.7},
+    {"id": "f4", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f5", "type": "symptom", "code": "blurred_vision", "source": "patient", "reliability": 0.85},
+    {"id": "f6", "type": "sign", "code": "mydriasis", "present": true, "source": "exam", "reliability": 0.95},
+    {"id": "f7", "type": "history", "code": "denies_new_medications", "source": "patient", "reliability": 0.6}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {"for": "viral_infection", "name": "symptomatic", "outcome": "no_effect", "date": "2026-12-05"}
+  ],
+  "hidden_findings": [
+    {"id": "m1", "type": "medication", "name": "scopolamine", "start": "2026-12-02", "dose": "1 patch", "route": "transdermal", "frequency": "every 72h", "source": "pharmacy", "reliability": 0.95},
+    {"id": "h1", "type": "sign", "code": "urinary_retention", "present": true, "source": "exam", "reliability": 0.9}
+  ]
+}

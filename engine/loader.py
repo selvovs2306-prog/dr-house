@@ -109,7 +109,12 @@ def validate_kb(kb):
     for name, d in kb["drugs"].items():
         if "causes" not in d:
             errors.append(f"drugs.{name}: missing 'causes'")
-        for cause in d.get("causes", []):
+        causes = d.get("causes", [])
+        if isinstance(causes, dict):
+            # {"болезнь": {окно}} → тот же формат, что объект пары. / Same as a per-pair object.
+            causes = [dict(w or {}, disease=k) if isinstance(w, dict) or w is None
+                      else {"disease": k, "min_days": "bad"} for k, w in causes.items()]
+        for cause in causes:
             errors += _validate_cause(name, cause, kb["diseases"])
         if "window" in d:
             errors += _validate_window(name, d["window"])

@@ -1,6 +1,5 @@
 {
   "anticholinergic_toxicity": {
-    "_comment": "Clinical diagnosis, no confirmatory lab test. Absence of sweating separates it from sympathomimetic toxicity. Mimics: sepsis, serotonin syndrome, salicylate toxicity, uremia",
     "prior": "rare",
     "requires_exposure": true,
     "typical": [
@@ -23,8 +22,9 @@
       "urinary_retention"
     ]
   },
+
+
   "viral_infection": {
-    "_comment": "Umbrella category. CRP is usually low in viral infection but can be raised (e.g. influenza); it helps separate from bacterial, does not confirm virus",
     "prior": "common",
     "requires_exposure": false,
     "typical": [
@@ -44,37 +44,40 @@
       "viral_pcr"
     ]
   },
-  "arrhythmia": {
-    "_comment": "Intermittent arrhythmias can give a normal ECG unless recorded during symptoms; palpitations often have non-cardiac causes (anxiety, fever)",
-    "prior": "common",
-    "requires_exposure": false,
-    "typical": [
-      "tachycardia",
-      "palpitations",
-      "dizziness",
-      "chest_pain",
-      "dyspnea",
-      "syncope",
-      "fatigue",
-      "nausea",
-      "diaphoresis"
-    ],
-    "against": [],
-    "confirm": [
-      "ecg",
-      "holter"
-    ]
-  },
+
+
+ "arrhythmia": {
+  "prior": "common",
+  "requires_exposure": false,
+  "typical": [
+    "palpitations",
+    "dizziness",
+    "chest_pain",
+    "dyspnea",
+    "syncope",
+    "fatigue"
+  ],
+  "against": [],
+  "confirm": [
+    "ecg",
+    "holter",
+    "event_monitor"
+  ],
+  "can_be_caused_by": [
+    "anticholinergic_toxicity",
+    "chronic_kidney_disease"
+  ]
+},
+
+
   "ace_inhibitor_cough": {
-    "_comment": "Dry nonproductive cough; onset hours to months after starting; resolves 1-4 weeks (up to 3 months) after stopping. Against=fever is an inference, verify",
-    "prior": "rare",
+    "prior": "common",
     "requires_exposure": true,
     "typical": [
       "dry_cough",
       "persistent_cough"
     ],
     "against": [
-      "fever",
       "sputum_production"
     ],
     "confirm": [
@@ -88,35 +91,28 @@
 
 
 "hypertension": {
-    "_comment": "Usually asymptomatic; listed symptoms apply to severe hypertension",
-    "prior": "common",
-    "requires_exposure": false,
-    "typical": [
-      "elevated_bp",
-      "severe_headache",
-      "chest_pain",
-      "dizziness",
-      "dyspnea",
-      "nausea",
-      "vomiting",
-      "blurred_vision",
-      "anxiety",
-      "confusion",
-      "tinnitus",
-      "epistaxis",
-      "palpitations"
-    ],
-    "against": [
-      "hypotension",
-      "normal_bp_repeated"
-    ],
-    "confirm": [
-      "bp_measurement",
-      "abpm_24h"
-    ]
-  },
+  "prior": "common",
+  "requires_exposure": false,
+  "typical": [
+    "elevated_bp"
+  ],
+  "against": [
+    "hypotension",
+    "normal_bp_repeated"
+  ],
+  "confirm": [
+    "bp_measurement",
+    "abpm_24h",
+    "hbpm"
+  ],
+  "can_be_caused_by": [
+    "chronic_kidney_disease"
+  ]
+},
+
+
+
   "type_2_diabetes_mellitus": {
-    "_comment": "Often asymptomatic; diagnosis by lab tests",
     "prior": "common",
     "requires_exposure": false,
     "typical": [
@@ -128,7 +124,6 @@
       "fatigue",
       "blurred_vision",
       "recurrent_skin_infections",
-      "recurrent_uti",
       "slow_wound_healing"
     ],
     "against": [
@@ -141,9 +136,9 @@
       "ogtt"
     ]
   },
+
+
   "chronic_kidney_disease": {
-    "_comment": "Early stages asymptomatic; diagnosis by eGFR and albuminuria lasting > 3 months",
-    "_comment_causes": "can_be_caused_by added by B (diabetes and hypertension as leading causes of CKD); role A: verify and cite in kb/SOURCES.md",
     "can_be_caused_by": ["type_2_diabetes_mellitus", "hypertension"],
     "prior": "common",
     "requires_exposure": false,
@@ -169,14 +164,15 @@
     "confirm": [
       "egfr",
       "acr",
-      "creatinine",
-      "urea"
+      "creatinine"
     ]
   },
+
+
+
   "chronic_obstructive_pulmonary_disease": {
-    "_comment": "Spectrum from asymptomatic to respiratory failure; diagnosis by post-bronchodilator spirometry",
     "prior": "common",
-    "requires_exposure": true,
+    "requires_exposure": false,
     "typical": [
       "chronic_cough",
       "sputum_production",

@@ -1,0 +1,30 @@
+{
+  "id": "atropine_05",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "ace_inhibitor_cough",
+  "variant_group": "ace_inhibitor_cough_59F",
+  "difficulty": "medium",
+  "patient": {"age": 59, "sex": "F"},
+  "symptom_onset": "2026-11-20",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "dry_cough", "source": "patient", "reliability": 0.95, "in_kb": true},
+    {"id": "f2", "type": "symptom", "code": "persistent_cough", "source": "patient", "reliability": 0.9, "in_kb": true},
+    {"id": "f3", "type": "symptom", "code": "fever", "present": false, "source": "exam", "reliability": 0.95, "in_kb": true},
+    {"id": "f4", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.6, "in_kb": true, "misleading": true},
+    {"id": "f5", "type": "symptom", "code": "sore_throat", "source": "patient", "reliability": 0.7, "in_kb": true, "misleading": true},
+    {"id": "f6", "type": "symptom", "code": "myalgia", "source": "patient", "reliability": 0.65, "in_kb": true, "misleading": true},
+    {"id": "f7", "type": "history", "code": "hypertension_history", "source": "medical_record", "reliability": 0.95, "in_kb": false, "context_hint": "ace_inhibitor_cough"},
+    {"id": "f8", "type": "sign", "code": "normal_bp_repeated", "present": true, "source": "exam", "reliability": 0.9, "in_kb": true}
+  ],
+  "medications": [
+    {"id": "m1", "type": "medication", "name": "lisinopril", "start": "2026-10-25", "dose": "10 mg", "route": "oral", "frequency": "daily", "source": "pharmacy", "reliability": 0.98, "hidden": false}
+  ],
+  "exposures": [],
+  "treatments": [
+    {"for": "viral_infection", "name": "symptomatic", "outcome": "no_effect", "date": "2026-11-20"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "history", "code": "improvement_after_withdrawal", "present": true, "source": "patient", "reliability": 0.9, "in_kb": true},
+    {"id": "h2", "type": "sign", "code": "sputum_production", "present": false, "source": "patient", "reliability": 0.9, "in_kb": true, "confirm_against": "ace_inhibitor_cough"}
+  ]
+}

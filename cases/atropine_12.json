@@ -1,0 +1,25 @@
+{
+  "id": "atropine_12",
+  "anchor_diagnosis": "chronic_kidney_disease",
+  "ground_truth": "hypertension",
+  "patient": {"age": 38, "sex": "F"},
+  "symptom_onset": "2026-09-15",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "headache_mild", "source": "patient", "reliability": 0.7},
+    {"id": "f2", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f3", "type": "sign", "code": "periorbital_edema", "present": true, "source": "exam", "reliability": 0.85},
+    {"id": "f4", "type": "sign", "code": "elevated_bp", "value": 165, "unit": "mmHg_systolic", "source": "exam", "reliability": 0.95},
+    {"id": "f5", "type": "lab", "code": "egfr", "value": 68, "unit": "mL/min/1.73m2", "normal": false, "source": "lab", "reliability": 0.95},
+    {"id": "f6", "type": "lab", "code": "acr", "value": 45, "unit": "mg/g", "normal": false, "source": "lab", "reliability": 0.95}
+  ],
+  "medications": [
+    {"id": "m001", "type": "medication", "name": "oral_contraceptives", "start": "2025-11-01", "dose": "1 tablet", "route": "oral", "frequency": "daily", "source": "pharmacy", "reliability": 0.95}
+  ],
+  "exposures": [],
+  "treatments": [
+    {"for": "chronic_kidney_disease", "name": "fluid_restriction", "outcome": "no_effect", "date": "2026-09-15"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "abpm_24h", "value": "elevated", "normal": false, "source": "lab", "reliability": 0.99}
+  ]
+}

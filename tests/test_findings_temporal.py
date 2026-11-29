@@ -110,3 +110,9 @@ def test_absent_finding_helpers():
     f = {"type": "sign", "code": "diaphoresis", "present": False}
     assert is_absent(f) and not is_abnormal(f)
     assert describe(f) == "no diaphoresis"
+
+
+def test_cause_windows_dict_format():
+    drug = {"causes": {"ckd": {"min_days": 365, "max_days": None},
+                       "htn": {"min_days": 0, "max_days": 60}, "x": {}}}
+    assert cause_windows(drug) == [("ckd", 365, None), ("htn", 0, 60), ("x", 1, 7)]

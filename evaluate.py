@@ -54,6 +54,10 @@ def make_row(dataset, case, kind, variant, ground_truth, result):
         "anchor": anchor.get("disease"),
         "anchor_rank": anchor.get("rank"),
         "has_hidden": bool(case.get("hidden_findings")),
+        # Спрятана ли сама причина (лекарство/воздействие), а не подтверждающий анализ.
+        # Whether the cause itself (medication/exposure) is hidden, not a confirming test.
+        "hidden_cause": any(h.get("type") in ("medication", "exposure")
+                            for h in case.get("hidden_findings", [])),
         "top3": [h["disease"] for h in hyps[:3]],
         "rank": rank,
         "top1": rank == 1,
@@ -144,19 +148,23 @@ def bias_metrics(rows, dataset="cases"):
       wrong anchor → not ranked #1 once all data is in.
     - anchor_kept: якорь верный (контроль) → остаётся на 1-м месте;
       correct anchor (control) → stays #1.
-    - waits_for_evidence: у кейса со скрытой уликой ответ НЕ на 1-м месте до неё и на 1-м после;
-      a case with hidden key evidence: truth NOT #1 before it and #1 after.
+    - waits_for_evidence: спрятана сама причина (лекарство) → до неё ответ НЕ на 1-м месте,
+      после — на 1-м; hidden cause (medication) → truth NOT #1 before it and #1 after.
+    - found_after_reveal: любой кейс со скрытыми данными → после раскрытия ответ на 1-м месте;
+      any case with hidden data → truth is #1 once it is revealed.
     """
     by = {(r["case_id"], r["kind"]): r for r in rows if r["set"] == dataset}
     full = [r for (cid, kind), r in by.items() if kind == "full" and r["anchor"]]
     wrong = [r for r in full if r["anchor"] != r["ground_truth"]]
     right = [r for r in full if r["anchor"] == r["ground_truth"]]
     hidden = [r for r in wrong if r["has_hidden"]]
-    waits = [r for r in hidden if not by[(r["case_id"], "base")]["top1"] and r["top1"]]
+    cause_hidden = [r for r in hidden if r.get("hidden_cause", True)]
+    waits = [r for r in cause_hidden if not by[(r["case_id"], "base")]["top1"] and r["top1"]]
     return {
         "anchor_rejected": _share(sum(r["anchor_rank"] != 1 for r in wrong), len(wrong)),
         "anchor_kept": _share(sum(r["anchor_rank"] == 1 for r in right), len(right)),
-        "waits_for_evidence": _share(len(waits), len(hidden)),
+        "waits_for_evidence": _share(len(waits), len(cause_hidden)),
+        "found_after_reveal": _share(sum(r["top1"] for r in hidden), len(hidden)),
     }
 
 
@@ -182,7 +190,8 @@ def format_bias(bias):
     return ("Anchor bias (cases/, all data revealed):\n"
             f"  wrong initial diagnosis rejected : {cell(bias['anchor_rejected'])}\n"
             f"  correct initial diagnosis kept   : {cell(bias['anchor_kept'])}\n"
-            f"  waits for hidden evidence        : {cell(bias['waits_for_evidence'])}")
+            f"  waits for the hidden cause       : {cell(bias['waits_for_evidence'])}\n"
+            f"  finds the cause after hidden data: {cell(bias['found_after_reveal'])}")
 
 
 def format_failures(rows):
@@ -216,8 +225,10 @@ def format_markdown(summary, bias, n_cases):
             f"of {bias['anchor_rejected']['n']} |",
             f"| Correct initial diagnosis kept (control cases) | {pct(bias['anchor_kept']['rate'])} "
             f"of {bias['anchor_kept']['n']} |",
-            f"| Waits for hidden evidence, then finds the cause | "
-            f"{pct(bias['waits_for_evidence']['rate'])} of {bias['waits_for_evidence']['n']} |"]
+            f"| Waits for the hidden cause (medication), then finds it | "
+            f"{pct(bias['waits_for_evidence']['rate'])} of {bias['waits_for_evidence']['n']} |",
+            f"| Finds the cause once hidden data (records, labs) arrives | "
+            f"{pct(bias['found_after_reveal']['rate'])} of {bias['found_after_reveal']['n']} |"]
     blind = summary.get("blind")
     if blind:
         out += ["", "## Blind cases (written by another team member, never used for tuning)", "",

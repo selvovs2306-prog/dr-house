@@ -8,6 +8,7 @@
       "max_days": 4
     }
   },
+
   "diphenhydramine": {
     "causes": [
       "anticholinergic_toxicity",
@@ -18,16 +19,19 @@
       "max_days": 7
     }
   },
+
   "tricyclic_antidepressant": {
-    "causes": [
-      "anticholinergic_toxicity",
-      "hypertension"
-    ],
-    "window": {
-      "min_days": 1,
-      "max_days": 7
-    }
-  },
+  "causes": [
+    "anticholinergic_toxicity",
+    "arrhythmia"
+  ],
+  "window": {
+    "min_days": 1,
+    "max_days": 7
+  }
+},
+
+
   "scopolamine": {
     "causes": [
       "anticholinergic_toxicity"
@@ -37,6 +41,8 @@
       "max_days": 7
     }
   },
+
+
   "lisinopril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -46,6 +52,8 @@
       "max_days": 30
     }
   },
+
+
   "enalapril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -55,6 +63,8 @@
       "max_days": 30
     }
   },
+
+
   "captopril": {
     "causes": [
       "ace_inhibitor_cough"
@@ -64,16 +74,22 @@
       "max_days": 30
     }
   },
-  "ibuprofen": {
-    "causes": [
-      "chronic_kidney_disease",
-      "hypertension"
-    ],
-    "window": {
-      "min_days": 14,
+
+
+"ibuprofen": {
+  "causes": {
+    "chronic_kidney_disease": {
+      "min_days": 365,
+      "max_days": null
+    },
+    "hypertension": {
+      "min_days": 0,
       "max_days": 60
     }
-  },
+  }
+},
+
+
   "pseudoephedrine": {
     "causes": [
       "hypertension"
@@ -83,6 +99,8 @@
       "max_days": 7
     }
   },
+
+
   "prednisone": {
     "causes": [
       "hypertension",
@@ -93,6 +111,8 @@
       "max_days": 365
     }
   },
+
+
   "oral_contraceptives": {
     "causes": [
       "hypertension"
@@ -102,6 +122,8 @@
       "max_days": 365
     }
   },
+
+
   "azithromycin": {
     "causes": [
       "arrhythmia"
@@ -110,5 +132,6 @@
       "min_days": 1,
       "max_days": 7
     }
+
   }
 }

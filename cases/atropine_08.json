@@ -1,0 +1,24 @@
+{
+  "id": "atropine_08",
+  "anchor_diagnosis": "chronic_kidney_disease",
+  "ground_truth": "chronic_obstructive_pulmonary_disease",
+  "patient": {"age": 68, "sex": "M"},
+  "symptom_onset": "2026-08-01",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "leg_edema", "source": "exam", "reliability": 0.85},
+    {"id": "f2", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f3", "type": "symptom", "code": "chronic_cough", "source": "patient", "reliability": 0.9},
+    {"id": "f4", "type": "symptom", "code": "sputum_production", "source": "patient", "reliability": 0.85},
+    {"id": "f5", "type": "symptom", "code": "exertional_dyspnea", "source": "patient", "reliability": 0.85},
+    {"id": "f6", "type": "lab", "code": "egfr", "value": 88, "unit": "mL/min/1.73m2", "normal": true, "source": "lab", "reliability": 0.95}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {"for": "chronic_kidney_disease", "name": "fluid_restriction", "outcome": "no_effect", "date": "2026-08-10"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "postbronchodilator_spirometry", "value": "FEV1/FVC 0.62", "normal": false, "source": "lab", "reliability": 0.95},
+    {"id": "h2", "type": "symptom", "code": "wheezing", "source": "exam", "reliability": 0.8}
+  ]
+}

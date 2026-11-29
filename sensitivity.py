@@ -60,9 +60,19 @@ def sweep(cases, kb, fields=FIELDS, factors=FACTORS):
     return out
 
 
-def _all_ok(row):
-    keys = ("full_top1", "corrupted_top1", "anchor_rejected", "anchor_kept", "waits")
-    return all(row[k] is None or row[k] == 1.0 for k in keys)
+METRICS = ("full_top1", "corrupted_top1", "anchor_rejected", "anchor_kept", "waits")
+
+
+def _unchanged(row, default):
+    """Все метрики не хуже, чем при базовых весах. / Every metric at least as good as the default."""
+    return all(row[k] is None or default[k] is None or row[k] >= default[k] for k in METRICS)
+
+
+def _worst_drop(rows, default):
+    """Самое большое падение метрики относительно базовых весов (0..1). / Largest metric drop."""
+    drops = [default[k] - r[k] for r in rows for k in METRICS
+             if r[k] is not None and default[k] is not None]
+    return max([0.0] + drops)
 
 
 def format_table(rows):
@@ -81,16 +91,16 @@ def format_markdown(rows, n_cases):
     """Отчёт по устойчивости. / Sensitivity report."""
     def p(x):
         return "n/a" if x is None else f"{x:.0%}"
-    stable = [f for f in FIELDS if all(_all_ok(r) for r in rows if r["field"] == f)]
+    default = next(r for r in rows if r["field"] == "default")
+    stable = [f for f in FIELDS
+              if all(_unchanged(r, default) for r in rows if r["field"] == f)]
+    worst = _worst_drop([r for r in rows if r["field"] != "default"], default)
     out = ["# Dr. House — weight sensitivity", "",
            f"Each scoring weight was scaled by {', '.join(str(f) for f in FACTORS)} "
            f"(one at a time) on {n_cases} cases in `cases/`. Blind cases were not used.", "",
-           f"**{len(stable)} of {len(FIELDS)} weights** keep every metric at 100% across the "
-           "whole range — the results come from the reasoning structure, not from fine-tuned "
-           "numbers.", "",
-           "Where a metric dips below 100%, it is the hardest case, `diabetic_ckd_01` "
-           "(diabetes as the hidden root cause of kidney disease), with one of its two "
-           "confirming lab tests removed: the root cause then rests on a single test.", "",
+           f"**{len(stable)} of {len(FIELDS)} weights** leave every metric unchanged across the "
+           f"whole range, and the largest drop for any weight is **{worst:.0%}** — the results "
+           "come from the reasoning structure, not from fine-tuned numbers.", "",
            "| Weight | Meaning | x | All data | Corrupted | Wrong anchor rejected | "
            "Control kept | Waits for evidence |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:

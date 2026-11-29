@@ -1,0 +1,124 @@
+{
+  "id": "tricyclic_01",
+  "anchor_diagnosis": "viral_infection",
+  "ground_truth": "anticholinergic_toxicity",
+  "patient": {
+    "age": 66,
+    "sex": "F"
+  },
+  "symptom_onset": "2026-11-12",
+  "findings": [
+    {
+      "id": "f1",
+      "type": "symptom",
+      "code": "tachycardia",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f2",
+      "type": "symptom",
+      "code": "palpitations",
+      "source": "patient",
+      "reliability": 0.8
+    },
+    {
+      "id": "f3",
+      "type": "symptom",
+      "code": "fever",
+      "value": 37.9,
+      "unit": "C",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f4",
+      "type": "symptom",
+      "code": "dry_flushed_skin",
+      "source": "exam",
+      "reliability": 0.9
+    },
+    {
+      "id": "f5",
+      "type": "symptom",
+      "code": "confusion",
+      "source": "exam",
+      "reliability": 0.85
+    },
+    {
+      "id": "f6",
+      "type": "symptom",
+      "code": "headache_mild",
+      "source": "patient",
+      "reliability": 0.7
+    },
+    {
+      "id": "f7",
+      "type": "symptom",
+      "code": "malaise",
+      "source": "patient",
+      "reliability": 0.7
+    },
+    {
+      "id": "f8",
+      "type": "history",
+      "code": "denies_new_medications",
+      "present": true,
+      "source": "patient",
+      "reliability": 0.6
+    },
+    {
+      "id": "f9",
+      "type": "sign",
+      "code": "normal_bp_repeated",
+      "present": true,
+      "source": "exam",
+      "reliability": 0.9
+    }
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {
+      "for": "viral_infection",
+      "name": "symptomatic",
+      "outcome": "no_effect",
+      "date": "2026-11-13"
+    },
+    {
+      "for": "arrhythmia",
+      "name": "rate_control",
+      "outcome": "no_effect",
+      "date": "2026-11-14"
+    }
+  ],
+  "hidden_findings": [
+    {
+      "id": "h1",
+      "type": "medication",
+      "name": "tricyclic_antidepressant",
+      "start": "2026-11-08",
+      "dose": "25 mg",
+      "route": "oral",
+      "frequency": "nightly",
+      "source": "pharmacy",
+      "reliability": 0.9
+    },
+    {
+      "id": "h2",
+      "type": "sign",
+      "code": "mydriasis",
+      "present": true,
+      "source": "exam",
+      "reliability": 0.95
+    },
+    {
+      "id": "h3",
+      "type": "sign",
+      "code": "urinary_retention",
+      "present": true,
+      "source": "exam",
+      "reliability": 0.9
+    }
+  ]
+}

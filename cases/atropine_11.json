@@ -1,0 +1,26 @@
+{
+  "id": "atropine_11",
+  "anchor_diagnosis": "arrhythmia",
+  "ground_truth": "chronic_obstructive_pulmonary_disease",
+  "patient": {"age": 54, "sex": "M"},
+  "symptom_onset": "2026-07-10",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "dyspnea", "source": "patient", "reliability": 0.85},
+    {"id": "f2", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f3", "type": "sign", "code": "leg_edema", "present": true, "source": "exam", "reliability": 0.9},
+    {"id": "f4", "type": "symptom", "code": "wheezing", "source": "exam", "reliability": 0.85},
+    {"id": "f5", "type": "history", "code": "denies_smoking", "source": "patient", "reliability": 0.9},
+    {"id": "f6", "type": "sign", "code": "normal_bp_repeated", "present": true, "source": "exam", "reliability": 0.9}
+  ],
+  "medications": [],
+  "exposures": [
+    {"id": "e001", "type": "exposure", "name": "occupational_dust_exposure", "start": "2010-05-01", "source": "patient", "reliability": 0.9}
+  ],
+  "treatments": [
+    {"for": "arrhythmia", "name": "rate_control", "outcome": "no_effect", "date": "2026-07-10"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "postbronchodilator_spirometry", "value": 0.58, "unit": "FEV1/FVC_ratio", "normal": false, "source": "lab", "reliability": 0.95},
+    {"id": "h2", "type": "lab", "code": "ecg", "value": "normal sinus rhythm", "normal": true, "source": "lab", "reliability": 0.95}
+  ]
+}

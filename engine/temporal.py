@@ -47,8 +47,13 @@ def cause_windows(drug):
     base = drug.get("window") or {}
     lo_default = base.get("min_days", WINDOW_MIN_DAYS)
     hi_default = base["max_days"] if "max_days" in base else WINDOW_MAX_DAYS
+    causes = drug["causes"]
+    if isinstance(causes, dict):
+        # Формат A: {"болезнь": {"min_days", "max_days"}} — окно для каждой болезни.
+        # Role A's format: {"disease": {"min_days", "max_days"}} — a window per disease.
+        causes = [dict(window or {}, disease=disease) for disease, window in causes.items()]
     out = []
-    for cause in drug["causes"]:
+    for cause in causes:
         if isinstance(cause, str):
             out.append((cause, lo_default, hi_default))
         else:

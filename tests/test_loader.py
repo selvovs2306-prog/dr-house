@@ -116,3 +116,16 @@ def test_validate_case_present_must_be_bool():
     case = {"id": "x", "symptom_onset": "2026-01-01", "findings": [
         {"id": "f1", "type": "sign", "code": "miosis", "source": "exam", "reliability": 0.9, "present": "no"}]}
     assert any("present must be true or false" in e for e in validate_case(case))
+
+
+def test_validate_kb_dict_causes():
+    disease = {"prior": "common", "requires_exposure": False, "typical": [], "against": [], "confirm": []}
+    ok = {"diseases": {"d": disease}, "drugs": {"x": {"causes": {"d": {"min_days": 0, "max_days": 60}}}}}
+    assert validate_kb(ok) == []
+    bad = {"diseases": {"d": disease}, "drugs": {
+        "x": {"causes": {"ghost": {"min_days": 0, "max_days": 1}}},
+        "y": {"causes": {"d": {"min_days": 9, "max_days": 1}}},
+        "z": {"causes": {"d": 5}}}}
+    errors = validate_kb(bad)
+    assert any("unknown disease 'ghost'" in e for e in errors)
+    assert any("drugs.y" in e for e in errors) and any("drugs.z" in e for e in errors)

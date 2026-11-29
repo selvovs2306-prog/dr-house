@@ -1,5 +1,4 @@
 {
-  "_note": "Control case (initial diagnosis is correct), written by role B from KB lists. Role A: review.",
   "id": "viral_control_01",
   "anchor_diagnosis": "viral_infection",
   "ground_truth": "viral_infection",
@@ -17,9 +16,9 @@
   "medications": [],
   "exposures": [],
   "treatments": [
-    {"for": "viral_infection", "name": "symptomatic", "outcome": "improved", "date": "2026-11-19"}
+    {"for": "viral_infection", "name": "symptomatic", "outcome": "improvement", "date": "2026-11-19"}
   ],
   "hidden_findings": [
-    {"id": "h1", "type": "lab", "code": "viral_pcr", "value": "positive", "source": "lab", "reliability": 0.95}
+    {"id": "h1", "type": "lab", "code": "viral_pcr", "value": "positive", "normal": false, "source": "lab", "reliability": 0.95}
   ]
 }

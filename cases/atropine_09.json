@@ -1,0 +1,22 @@
+{
+  "id": "atropine_09",
+  "anchor_diagnosis": "type_2_diabetes_mellitus",
+  "ground_truth": "type_2_diabetes_mellitus",
+  "patient": {"age": 57, "sex": "M"},
+  "symptom_onset": "2026-11-10",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "polyuria", "source": "patient", "reliability": 0.9},
+    {"id": "f2", "type": "symptom", "code": "polydipsia", "source": "patient", "reliability": 0.9},
+    {"id": "f3", "type": "symptom", "code": "nocturia", "source": "patient", "reliability": 0.8},
+    {"id": "f4", "type": "symptom", "code": "weight_loss", "source": "patient", "reliability": 0.8},
+    {"id": "f5", "type": "sign", "code": "normal_bp_repeated", "present": true, "source": "exam", "reliability": 0.9}
+  ],
+  "medications": [
+    {"id": "m1", "type": "medication", "name": "pseudoephedrine", "start": "2026-11-09", "dose": "60 mg", "route": "oral", "frequency": "bid", "source": "patient", "reliability": 0.8}
+  ],
+  "exposures": [],
+  "treatments": [],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "hba1c", "value": 8.4, "unit": "%", "normal": false, "source": "lab", "reliability": 0.95}
+  ]
+}

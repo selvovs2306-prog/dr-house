@@ -1,0 +1,24 @@
+{
+  "id": "atropine_10",
+  "anchor_diagnosis": "hypertension",
+  "ground_truth": "chronic_kidney_disease",
+  "patient": {"age": 58, "sex": "F"},
+  "symptom_onset": "2026-10-20",
+  "findings": [
+    {"id": "f1", "type": "symptom", "code": "fatigue", "source": "patient", "reliability": 0.8},
+    {"id": "f2", "type": "symptom", "code": "periorbital_edema", "source": "exam", "reliability": 0.85},
+    {"id": "f3", "type": "symptom", "code": "elevated_bp", "value": 145, "unit": "mmHg_systolic", "source": "exam", "reliability": 0.9},
+    {"id": "f4", "type": "symptom", "code": "pruritus", "source": "patient", "reliability": 0.7},
+    {"id": "f5", "type": "history", "code": "denies_new_medications", "source": "patient", "reliability": 0.8}
+  ],
+  "medications": [],
+  "exposures": [],
+  "treatments": [
+    {"for": "hypertension", "name": "salt_restriction", "outcome": "no_effect", "date": "2026-10-20"}
+  ],
+  "hidden_findings": [
+    {"id": "h1", "type": "lab", "code": "egfr", "value": 52, "unit": "mL/min/1.73m2", "normal": false, "source": "lab", "reliability": 0.99},
+    {"id": "h2", "type": "lab", "code": "acr", "value": 85, "unit": "mg/g", "normal": false, "source": "lab", "reliability": 0.99},
+    {"id": "h3", "type": "lab", "code": "hba1c", "value": 7.2, "unit": "%", "normal": false, "source": "lab", "reliability": 0.95}
+  ]
+}
